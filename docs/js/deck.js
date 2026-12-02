@@ -59,6 +59,13 @@
     'จำนวน (ชิ้น)': 'Qty (pcs)',
     '% ของ NG ทั้งหมด': '% of all NG',
     'ไม่มีงานเสียในช่วงนี้': 'No NG recorded in this period',
+    'งานปีนเกลียว': 'Cross-threading',
+    'งานตกในเครื่อง': 'Dropped in machine',
+    'งานเก่าใต้เครื่อง': 'Old parts under machine',
+    'งานทดสอบ': 'Test run',
+    'งานบ๊อคเหลือง': 'Yellow bin',
+    'อื่นๆ': 'Other',
+    'ไม่ระบุอาการ': 'Unspecified',
     'งานซ่อมบำรุง': 'Maintenance',
     'ใบแจ้งซ่อมทั้งหมด': 'Repair tickets',
     'เวลาเครื่องหยุด (ชม.)': 'Downtime (hrs)',
@@ -328,7 +335,7 @@
       title: T('สาเหตุ NG สูงสุด'),
       sub: T('ช่วงข้อมูล: {r}', { r: rangeText(range) }),
       empty: topNg.length ? '' : T('ไม่มีงานเสียในช่วงนี้'),
-      chart: topNg.length ? { labels: topNg.map(function (x) { return x.reason; }), series: [{ name: T('จำนวน (ชิ้น)'), values: topNg.map(function (x) { return x.qty; }) }] } : null,
+      chart: topNg.length ? { labels: topNg.map(function (x) { return T(x.reason); }), series: [{ name: T('จำนวน (ชิ้น)'), values: topNg.map(function (x) { return x.qty; }) }] } : null,
       table: sKeys.length ? {
         headers: [T('กะ'), T('ผลิตจริง (FG)'), T('NG (ชิ้น)'), T('% NG')],
         rows: sKeys.map(function (k) { var s = bs[k]; return [T('กะ {s}', { s: k }), fmt(s.actual), fmt(s.defect), pctText(ngRateOf(s, helpers))]; }),
@@ -337,7 +344,7 @@
       } : null,
       ngTable: topNg.length ? {
         headers: [T('สาเหตุ'), T('จำนวน (ชิ้น)'), T('% ของ NG ทั้งหมด')],
-        rows: topNg.map(function (x) { return [x.reason, fmt(x.qty), pctText(pct(x.qty, ngSum))]; }),
+        rows: topNg.map(function (x) { return [T(x.reason), fmt(x.qty), pctText(pct(x.qty, ngSum))]; }),
         numeric: [false, true, true]
       } : null
     });
