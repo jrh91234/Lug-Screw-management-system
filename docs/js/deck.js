@@ -99,10 +99,97 @@
     'ทุก Job Order': 'all job orders'
   };
 
+  var ZH = {
+    'รายงานสรุปการผลิต H1 Lug&Screw': 'H1 Lug&Screw 生产汇总报告',
+    'ช่วงข้อมูล: {r}': '数据周期：{r}',
+    'ตัวกรอง: {f}': '筛选条件：{f}',
+    'ข้อมูล ณ {t}': '生成时间：{t}',
+    'ภาพรวม': '总览',
+    'ยอดผลิต (FG)': '良品产量 (FG)',
+    'แผนผลิต': '生产计划',
+    'ผลิตได้ตามแผน': '计划达成率',
+    '% OEE': 'OEE %',
+    '% NG (พาร์ท)': '不良率 % (零件)',
+    'งานเสีย (ชิ้น)': '不良品 (件)',
+    'ใบแจ้งซ่อมค้าง': '待处理报修单',
+    'รายการบันทึก': '生产记录数',
+    'ยอดคัดแยก': '分选总量',
+    'ยอดผลิตเทียบแผน': '产量对比计划',
+    'ยอดผลิตเทียบแผน ({g})': '产量对比计划 ({g})',
+    'FG / NG รายเดือน': '月度 FG / NG',
+    'แกนซ้าย = จำนวนชิ้น · แกนขวา = % NG (นับต่อพาร์ท Lug/Screw แบบเดียวกับ Dashboard)': '左轴 = 件数 · 右轴 = 不良率 % (按 Lug/Screw 零件计算，与看板一致)',
+    'ชิ้น': '件',
+    'เดือน': '月份',
+    'NG (ชุด)': '不良品 (套)',
+    'รายวัน': '按日',
+    'รายเดือน': '按月',
+    'ผลิตจริง': '实际产量',
+    'วันที่ / เดือน': '日期 / 月份',
+    'ยอดผลิตแยกเครื่องจักร': '各机台产量',
+    'เครื่องจักร': '机台',
+    'ผลิตจริง (FG)': '实际良品 (FG)',
+    'NG (ชิ้น)': '不良品 (件)',
+    '% NG': '不良率 %',
+    'OEE %': 'OEE %',
+    'ยอดผลิตแยกรุ่นสินค้า': '各型号产量',
+    'รุ่นสินค้า': '产品型号',
+    '{n} รุ่นแรกตามยอดผลิต': '产量前 {n} 型号',
+    'แยกตามกะ': '按班次',
+    'กะ': '班次',
+    'กะ {s}': '{s}班',
+    'สาเหตุ NG สูงสุด': '主要不良原因',
+    'สาเหตุ': '原因',
+    'จำนวน (ชิ้น)': '数量 (件)',
+    '% ของ NG ทั้งหมด': '占总不良 %',
+    'ไม่มีงานเสียในช่วงนี้': '此期间无不良品记录',
+    'งานปีนเกลียว': '错牙',
+    'งานตกในเครื่อง': '机台内掉落',
+    'งานเก่าใต้เครื่อง': '机台底部旧料',
+    'งานทดสอบ': '试机',
+    'งานบ๊อคเหลือง': '黄色隔离盒',
+    'อื่นๆ': '其他',
+    'ไม่ระบุอาการ': '未注明原因',
+    'งานซ่อมบำรุง': '设备维修',
+    'ใบแจ้งซ่อมทั้งหมด': '报修单总数',
+    'เวลาเครื่องหยุด (ชม.)': '停机时间 (小时)',
+    'ยังไม่ปิด': '未结案',
+    'ซ่อมเสร็จ': '已完成',
+    'ประเภทปัญหา': '故障类型',
+    'จำนวนใบ': '工单数',
+    'งานซ่อมที่ยังค้าง': '未完成维修工单',
+    'วันที่': '日期',
+    'อาการ': '故障描述',
+    'สถานะ': '状态',
+    'ไม่มีงานซ่อมค้าง': '无未完成维修工单',
+    'งานคัดแยก (Sorting)': '分选作业 (Sorting)',
+    'จำนวนงาน': '任务数',
+    'คัดแล้ว': '已分选',
+    '% งานดี': '良品率 %',
+    '% NG คัดแยก': '分选不良率 %',
+    'งานค้าง (รอ/กำลังคัด)': '待分选 / 进行中',
+    'NG Lug / Screw / ทั้งคู่': 'NG Lug / Screw / 两者',
+    'ยอดคัดแยกรวม ({g})': '分选总量 ({g})',
+    'ยอดคัดแยกรวม (ชิ้น)': '分选总量 (件)',
+    'รวมงานดี + งานเสีย + งานที่ยังรอคัด': '良品 + 不良品 + 待分选数量',
+    'ยอดคัดแยกแยกเครื่องจักร': '各机台分选统计',
+    'ยอดคัดรวม': '分选总量',
+    'ไม่มีงานคัดแยกในช่วงนี้': '此期间无分选记录',
+    'ขอบคุณ': '谢谢观看',
+    'ตัวเลขทุกหน้ามาจากระบบ H1 Lug&Screw ชุดเดียวกับหน้า Dashboard': '所有数据均来自 H1 Lug&Screw 系统，与看板数据一致',
+    'รวม': '合计',
+    'ทุกกะ': '全部班次',
+    'ทุกรุ่น': '全部型号',
+    'ทุก Job Order': '全部工单',
+    'Day': '白班',
+    'Night': '夜班'
+  };
+
+  var DICT = { en: EN, zh: ZH };
   var state = { lang: 'th' };
 
   function T(th, vars) {
-    var s = state.lang === 'en' && EN[th] ? EN[th] : th;
+    var dict = DICT[state.lang];
+    var s = dict && dict[th] ? dict[th] : th;
     if (vars) Object.keys(vars).forEach(function (k) { s = s.split('{' + k + '}').join(String(vars[k])); });
     return s;
   }
@@ -121,6 +208,9 @@
   function periodLabel(key, mode) {
     var m = String(key).match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/);
     if (!m) return String(key);
+    if (state.lang === 'zh') {
+      return mode === 'month' ? m[1].slice(2) + '年' + Number(m[2]) + '月' : Number(m[2]) + '月' + Number(m[3]) + '日';
+    }
     var mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(m[2]) - 1];
     if (state.lang !== 'en') mon = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][Number(m[2]) - 1];
     return mode === 'month' ? mon + ' ' + m[1].slice(2) : Number(m[3]) + ' ' + mon;
@@ -165,7 +255,7 @@
    */
   function buildModel(D, S, opts) {
     opts = opts || {};
-    state.lang = opts.lang === 'en' ? 'en' : 'th';
+    state.lang = (opts.lang === 'en' || opts.lang === 'zh') ? opts.lang : 'th';
     var helpers = opts.helpers || {};
     var now = opts.now || new Date();
     var range = (D && D.dateRange) || {};
@@ -177,10 +267,11 @@
     var f = opts.filters || {};
     var filterBits = [];
     if (f.shiftAB && f.shiftAB !== 'all') filterBits.push(T('กะ {s}', { s: f.shiftAB }));
-    if (f.shiftDN && f.shiftDN !== 'all') filterBits.push(f.shiftDN === 'day' ? 'Day' : 'Night');
+    if (f.shiftDN && f.shiftDN !== 'all') filterBits.push(T(f.shiftDN === 'day' ? 'Day' : 'Night'));
     if (f.product && f.product !== 'all') filterBits.push(f.product);
     if (f.jobOrder && f.jobOrder !== 'all') filterBits.push('JO ' + f.jobOrder);
-    var stamp = now.toLocaleString(state.lang === 'en' ? 'en-GB' : 'th-TH');
+    var stampLocale = state.lang === 'en' ? 'en-GB' : (state.lang === 'zh' ? 'zh-CN' : 'th-TH');
+    var stamp = now.toLocaleString(stampLocale);
 
     slides.push({
       kind: 'cover',
@@ -439,7 +530,7 @@
       title: T('รายงานสรุปการผลิต H1 Lug&Screw'),
       footer: 'H1 Lug&Screw · ' + rangeText(range),
       lang: state.lang,
-      fileName: 'H1-LugScrew-' + (range.from || '') + (range.to && range.to !== range.from ? '_' + range.to : '') + (state.lang === 'en' ? '-EN' : '') + '.pptx',
+      fileName: 'H1-LugScrew-' + (range.from || '') + (range.to && range.to !== range.from ? '_' + range.to : '') + (state.lang === 'en' ? '-EN' : (state.lang === 'zh' ? '-ZH' : '')) + '.pptx',
       slides: slides
     };
   }
@@ -453,7 +544,7 @@
     pptx.layout = 'LAYOUT_WIDE'; // 13.33 x 7.5 นิ้ว
     pptx.title = model.title;
     pptx.company = 'JR';
-    var F = 'Tahoma'; // มีทั้งไทยและอังกฤษในทุก Windows/Office
+    var F = model.lang === 'zh' ? 'Microsoft YaHei' : 'Tahoma'; // ไทย/อังกฤษใช้ Tahoma, จีนใช้ Microsoft YaHei
     pptx.defineSlideMaster({
       title: 'LS_BODY',
       background: { color: 'FFFFFF' },
