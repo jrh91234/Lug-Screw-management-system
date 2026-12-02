@@ -179,7 +179,31 @@
     'บันทึก': 'Save',
     'Event วันที่': 'Events on',
     'ระบุ event สำคัญ เช่น เปลี่ยน Die, หยุดสาย...': 'Enter key event (e.g. Die change, Line stop)...',
-    'กดที่แท่งกราฟเพื่อเพิ่ม/แก้ไข event ของแต่ละวัน': 'Click a chart bar to add/edit daily events'
+    'กดที่แท่งกราฟเพื่อเพิ่ม/แก้ไข event ของแต่ละวัน': 'Click a chart bar to add/edit daily events',
+
+    // ChartTools & Trend Meta & Projections
+    'วัน': 'Day',
+    'ไตรมาส': 'Quarter',
+    'ปี': 'Year',
+    'ทุกกราฟ': 'All charts',
+    'สลับช่วงทุกกราฟพร้อมกัน': 'Sync period across all charts',
+    '🔢 ตัวเลข: เปิด': '🔢 Labels: On',
+    '🔢 ตัวเลข: ปิด': '🔢 Labels: Off',
+    '⛶ ขยาย': '⛶ Expand',
+    '✕ ย่อ': '✕ Collapse',
+    'ขยายกราฟเต็มจอ': 'Expand chart fullscreen',
+    'ย่อกลับ (Esc)': 'Exit fullscreen (Esc)',
+    'Ctrl + ล้อเมาส์ = ซูม · ลาก = เลื่อน': 'Ctrl + wheel = zoom · Drag = pan',
+    'FG รวม': 'Total FG',
+    'NG รวม': 'Total NG',
+    'OEE เฉลี่ย': 'Avg OEE',
+    'ช่วงคาดการณ์ 95% (FG)': '95% Forecast Band (FG)',
+    'ช่วงคาดการณ์ 95% (% NG)': '95% Forecast Band (% NG)',
+    'ช่วงคาดการณ์ 95% (NG)': '95% Forecast Band (NG)',
+    'ช่วงคาดการณ์ 95% (ยอดผลิต)': '95% Forecast Band (Output)',
+    'Projection % NG รวม': 'Projection Total % NG',
+    'Projection NG รวม': 'Projection Total NG',
+    'Projection ยอดผลิต': 'Projection Output'
   };
 
   var ZH = {
@@ -353,7 +377,31 @@
     'บันทึก': '保存',
     'Event วันที่': '事件日期',
     'ระบุ event สำคัญ เช่น เปลี่ยน Die, หยุดสาย...': '输入重要事件（如更换模具、停线等）...',
-    'กดที่แท่งกราฟเพื่อเพิ่ม/แก้ไข event ของแต่ละวัน': '点击柱状图添加或编辑每日事件'
+    'กดที่แท่งกราฟเพื่อเพิ่ม/แก้ไข event ของแต่ละวัน': '点击柱状图添加或编辑每日事件',
+
+    // ChartTools & Trend Meta & Projections
+    'วัน': '日',
+    'ไตรมาส': '季',
+    'ปี': '年',
+    'ทุกกราฟ': '全部图表',
+    'สลับช่วงทุกกราฟพร้อมกัน': '同步切换所有图表周期',
+    '🔢 ตัวเลข: เปิด': '🔢 数值：开',
+    '🔢 ตัวเลข: ปิด': '🔢 数值：关',
+    '⛶ ขยาย': '⛶ 全屏',
+    '✕ ย่อ': '✕ 退出',
+    'ขยายกราฟเต็มจอ': '全屏显示图表',
+    'ย่อกลับ (Esc)': '退出全屏 (Esc)',
+    'Ctrl + ล้อเมาส์ = ซูม · ลาก = เลื่อน': 'Ctrl + 滚轮 = 缩放 · 拖动 = 平移',
+    'FG รวม': 'FG 合计',
+    'NG รวม': 'NG 合计',
+    'OEE เฉลี่ย': '平均 OEE',
+    'ช่วงคาดการณ์ 95% (FG)': '95% 预测区间 (FG)',
+    'ช่วงคาดการณ์ 95% (% NG)': '95% 预测区间 (% NG)',
+    'ช่วงคาดการณ์ 95% (NG)': '95% 预测区间 (NG)',
+    'ช่วงคาดการณ์ 95% (ยอดผลิต)': '95% 预测区间 (产量)',
+    'Projection % NG รวม': '预测总不良率 %',
+    'Projection NG รวม': '预测总不良数',
+    'Projection ยอดผลิต': '预测产量'
   };
 
   var DICT = { en: EN, zh: ZH };

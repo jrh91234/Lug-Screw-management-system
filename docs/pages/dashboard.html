@@ -3780,6 +3780,8 @@
     function renderTrendMeta(machineId, actual, defect, planned, oeeRates, excludedDays) {
       const meta = document.getElementById('trendMeta');
       if (!meta) return;
+      const t = (s) => (window.I18N ? I18N.t(s) : s);
+      const lang = (window.I18N && I18N.getLang) ? I18N.getLang() : 'th';
       const sum = (arr) => arr.reduce((s, v) => s + (Number(v) || 0), 0);
       const totalActual = sum(actual);
       const totalDefect = sum(defect);
@@ -3790,19 +3792,27 @@
         // Average over counted days only, weighted by plan (same as the old per-machine card)
         let a = 0, p = 0;
         oeeRates.forEach((v, i) => { if (v != null) { a += actual[i]; p += planned[i]; } });
-        oeeText = 'OEE เฉลี่ย ' + (p > 0 ? (a / p * 100).toFixed(1) : '0.0') + '%' +
-          (excludedDays > 0 ? ' (ไม่คิด ' + excludedDays + ' วันที่ไม่มีผลิต/ของหมด)' : '');
+        const oeeVal = (p > 0 ? (a / p * 100).toFixed(1) : '0.0') + '%';
+        const excl = excludedDays > 0
+          ? (lang === 'en' ? ` (excl. ${excludedDays} idle/stockout days)` : lang === 'zh' ? `（不含 ${excludedDays} 天无生产/缺料）` : ` (ไม่คิด ${excludedDays} วันที่ไม่มีผลิต/ของหมด)`)
+          : '';
+        oeeText = t('OEE เฉลี่ย') + ' ' + oeeVal + excl;
       } else {
         // Average over days with production only, weighted by daily planned capacity
         let a = 0, p = 0;
         oeeRates.forEach((v, i) => { if (v != null) { a += actual[i] + defect[i]; p += planned[i]; } });
-        oeeText = 'OEE เฉลี่ย ' + (p > 0 ? (a / p * 100).toFixed(1) : '0.0') + '%' +
-          (excludedDays > 0 ? ' (ไม่คิด ' + excludedDays + ' วันที่ไม่มีผลิต)' : '');
+        const oeeVal = (p > 0 ? (a / p * 100).toFixed(1) : '0.0') + '%';
+        const excl = excludedDays > 0
+          ? (lang === 'en' ? ` (excl. ${excludedDays} idle days)` : lang === 'zh' ? `（不含 ${excludedDays} 天无生产）` : ` (ไม่คิด ${excludedDays} วันที่ไม่มีผลิต)`)
+          : '';
+        oeeText = t('OEE เฉลี่ย') + ' ' + oeeVal + excl;
       }
-      meta.textContent = (machineId ? 'เครื่อง ' + machineId : 'ทุกเครื่อง') +
-        ' | FG รวม ' + UI.formatNumber(totalActual) +
-        ' | NG รวม ' + UI.formatNumber(totalDefect) + ' (' + ngPct + '%)' +
+      const mLabel = machineId ? (t('เครื่อง') + ' ' + machineId) : t('ทุกเครื่อง');
+      meta.textContent = mLabel +
+        ' | ' + t('FG รวม') + ' ' + UI.formatNumber(totalActual) +
+        ' | ' + t('NG รวม') + ' ' + UI.formatNumber(totalDefect) + ' (' + ngPct + '%)' +
         ' | ' + oeeText;
+      if (meta.firstChild) meta.firstChild._i18nOrig = meta.textContent;
     }
 
     function trendPlanHidden() {
@@ -3878,22 +3888,22 @@
       });
       if (period === 'day') agg.forEach((a, i) => { a.oee = daily[i] ? daily[i].oee : a.oee; }); // รายวันใช้ OEE ที่ server คำนวณ
 
+      const t = (s) => (window.I18N ? I18N.t(s) : s);
       // ---- Projection + ช่วงคาดการณ์ 95% (Holt damped trend) ----
       const pj = ChartTools.buildProjection(agg, period, [
-        { field: 'actual', kind: 'total', label: 'Projection FG', band: 'ช่วงคาดการณ์ 95% (FG)', yAxisID: 'y', color: PROJ_COLOR, decimals: 0 },
-        { field: 'ngRate', kind: 'rate', label: 'Projection % NG', band: 'ช่วงคาดการณ์ 95% (% NG)', yAxisID: 'yRate', color: PROJ_COLOR, clampHi: 100, decimals: 2 }
+        { field: 'actual', kind: 'total', label: 'Projection FG', band: t('ช่วงคาดการณ์ 95% (FG)'), yAxisID: 'y', color: PROJ_COLOR, decimals: 0 },
+        { field: 'ngRate', kind: 'rate', label: 'Projection % NG', band: t('ช่วงคาดการณ์ 95% (% NG)'), yAxisID: 'yRate', color: PROJ_COLOR, clampHi: 100, decimals: 2 }
       ], daily.filter(d => d.actual + d.defect > 0).map(d => d.date));
       const ids = pj.ids;
       const pad = (arr) => arr.concat(new Array(Math.max(0, ids.length - arr.length)).fill(null));
       const actual = agg.map(a => a.actual), defect = agg.map(a => a.defect), planned = agg.map(a => a.planned);
       const ngRates = agg.map(a => a.ngRate), oeeRates = agg.map(a => a.oee);
       const projVals = (label) => { const ds = pj.datasets.find(d => d.label === label); return ds ? ds.data.filter(v => v != null) : []; };
-      const maxNgRate = Math.max(0, ...ngRates.map(v => Number(v) || 0), ...projVals('ช่วงคาดการณ์ 95% (% NG)'));
+      const maxNgRate = Math.max(0, ...ngRates.map(v => Number(v) || 0), ...projVals(t('ช่วงคาดการณ์ 95% (% NG)')));
       const ngAxisMax = maxNgRate > 0 ? Number((maxNgRate * 1.1).toFixed(2)) : 1;
       const capacityMax = Math.max(0, ...planned);
-      const yMax = capacityMax > 0 ? Math.max(capacityMax, ...agg.map(a => a.actual + a.defect), ...projVals('ช่วงคาดการณ์ 95% (FG)')) : undefined;
+      const yMax = capacityMax > 0 ? Math.max(capacityMax, ...agg.map(a => a.actual + a.defect), ...projVals(t('ช่วงคาดการณ์ 95% (FG)'))) : undefined;
 
-      const t = (s) => (window.I18N ? I18N.t(s) : s);
       const datasets = [
         { label: t('ผลิตจริง (FG)'), data: pad(actual), type: 'bar', backgroundColor: 'rgba(52,168,83,0.7)', borderColor: '#34a853', borderWidth: 1, yAxisID: 'y', stack: 'production', order: 1, barPercentage: 0.9, categoryPercentage: 0.95, maxBarThickness: 24 },
         // Plan line starts hidden (click "แผน" in the legend to show it); keep the
