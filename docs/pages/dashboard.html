@@ -3764,8 +3764,11 @@
         oeeText = 'OEE เฉลี่ย ' + (p > 0 ? (a / p * 100).toFixed(1) : '0.0') + '%' +
           (excludedDays > 0 ? ' (ไม่คิด ' + excludedDays + ' วันที่ไม่มีผลิต/ของหมด)' : '');
       } else {
-        const totalPlanned = sum(planned);
-        oeeText = 'OEE เฉลี่ย ' + (totalPlanned > 0 ? (totalOut / totalPlanned * 100).toFixed(1) : '0.0') + '%';
+        // Average over days with production only, weighted by daily planned capacity
+        let a = 0, p = 0;
+        oeeRates.forEach((v, i) => { if (v != null) { a += actual[i] + defect[i]; p += planned[i]; } });
+        oeeText = 'OEE เฉลี่ย ' + (p > 0 ? (a / p * 100).toFixed(1) : '0.0') + '%' +
+          (excludedDays > 0 ? ' (ไม่คิด ' + excludedDays + ' วันที่ไม่มีผลิต)' : '');
       }
       meta.textContent = (machineId ? 'เครื่อง ' + machineId : 'ทุกเครื่อง') +
         ' | FG รวม ' + UI.formatNumber(totalActual) +
@@ -3822,9 +3825,14 @@
             oee = Number(rate.toFixed(1)); oeeA = actual; oeeP = planned;
           }
         } else {
-          // OEE = (FG + NG) / total daily capacity — same denominator for all dates so % ≤ 100%
-          oee = planned ? Number(((actual + defect) / planned * 100).toFixed(1)) : null;
-          oeeA = actual + defect; oeeP = planned;
+          // OEE = (FG + NG) / total daily capacity — exclude days with no production
+          if (actual + defect <= 0) {
+            excludedDays++;
+            oee = null; oeeA = 0; oeeP = 0;
+          } else {
+            oee = planned ? Number(((actual + defect) / planned * 100).toFixed(1)) : null;
+            oeeA = actual + defect; oeeP = planned;
+          }
         }
         return { date: dates[i], actual, defect, planned, lugNg: Number(r.lugNg) || 0, screwNg: Number(r.screwNg) || 0, oee, oeeA, oeeP };
       });
