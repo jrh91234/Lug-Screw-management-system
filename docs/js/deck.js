@@ -632,7 +632,7 @@
         ], {
           x: 0.5, y: 1.4, w: 12.3, h: 5.5,
           catAxisLabelFontFace: F, catAxisLabelFontSize: s.labels.length > 20 ? 8 : 10, valAxisLabelFontFace: F, valAxisLabelFontSize: 10,
-          valAxisLabelFormatCode: '#,##0', valGridLine: { color: 'EEEEEE', size: 0.5 },
+          valAxisLabelFormatCode: '#,##0', valAxisMinVal: 0, valGridLine: { color: 'EEEEEE', size: 0.5 },
           showLegend: true, legendPos: 't', legendFontFace: F, legendFontSize: 11
         });
       } else if (s.kind === 'dualAxis') {
@@ -648,7 +648,7 @@
           x: 0.5, y: 1.4, w: 12.3, h: chartH,
           catAxisLabelFontFace: F, catAxisLabelFontSize: 10,
           valAxes: [
-            { showValAxisTitle: true, valAxisTitle: s.leftTitle, valAxisTitleFontFace: F, valAxisTitleFontSize: 10, valAxisLabelFontFace: F, valAxisLabelFontSize: 10, valAxisLabelFormatCode: '#,##0', valGridLine: { color: 'EEEEEE', size: 0.5 } },
+            { showValAxisTitle: true, valAxisTitle: s.leftTitle, valAxisTitleFontFace: F, valAxisTitleFontSize: 10, valAxisLabelFontFace: F, valAxisLabelFontSize: 10, valAxisLabelFormatCode: '#,##0', valAxisMinVal: 0, valGridLine: { color: 'EEEEEE', size: 0.5 } },
             { showValAxisTitle: true, valAxisTitle: s.rightTitle, valAxisTitleFontFace: F, valAxisTitleFontSize: 10, valAxisLabelFontFace: F, valAxisLabelFontSize: 10, valAxisLabelFormatCode: '0.0"%"', valAxisMinVal: 0, valGridLine: { style: 'none' } }
           ],
           catAxes: [{ catAxisTitle: '' }, { catAxisHidden: true }],
