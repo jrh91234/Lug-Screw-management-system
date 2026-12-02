@@ -3871,7 +3871,7 @@
         { label: 'แผน', data: pad(planned), type: 'line', borderColor: '#1a73e8', borderDash: [5, 5], fill: false, tension: 0, yAxisID: 'y', stack: 'plan', order: 3, hidden: trendPlanHidden(), _noLabel: true },
         { label: 'NG', data: pad(defect), type: 'bar', backgroundColor: 'rgba(234,67,53,0.75)', borderColor: '#ea4335', borderWidth: 1, yAxisID: 'y', stack: 'production', order: 2, barPercentage: 0.9, categoryPercentage: 0.95, maxBarThickness: 24 },
         { label: '% NG', data: pad(ngRates), type: 'line', borderColor: '#ff9800', backgroundColor: 'rgba(255,152,0,0.15)', borderWidth: 2, pointRadius: 3, fill: false, tension: 0.2, yAxisID: 'yRate', order: 4 },
-        { label: '% OEE', data: pad(oeeRates), type: 'line', borderColor: '#8e24aa', backgroundColor: 'rgba(142,36,170,0.1)', borderWidth: 2, pointRadius: 3, pointBackgroundColor: '#8e24aa', fill: false, tension: 0.2, yAxisID: 'yOee', spanGaps: false, order: 5 }
+        { label: '% OEE', data: pad(oeeRates), type: 'line', borderColor: '#8e24aa', backgroundColor: 'rgba(142,36,170,0.1)', borderWidth: 2, pointRadius: 3, pointBackgroundColor: '#8e24aa', fill: false, tension: 0.2, yAxisID: 'yOee', spanGaps: true, order: 5 }
       ].concat(pj.datasets);
       keepDatasetVisibility(trendChart, datasets);
       if (trendChart) trendChart.destroy();
