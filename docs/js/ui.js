@@ -341,15 +341,41 @@ const UI = {
     if (overlay) overlay.style.display = 'none';
   },
 
+  renderLangSelect() {
+    if (typeof I18N === 'undefined') return '';
+    const lang = I18N.getLang();
+    return '<select id="uiLangSelect" class="notranslate" aria-label="Language" onchange="UI.onLangSelectChange(this.value)" ' +
+      'style="background:rgba(255,255,255,0.18);color:#fff;border:1px solid rgba(255,255,255,0.38);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:600;cursor:pointer;outline:none;">' +
+      '<option value="th" style="color:#0f172a;background:#fff;"' + (lang === 'th' ? ' selected' : '') + '>ไทย</option>' +
+      '<option value="en" style="color:#0f172a;background:#fff;"' + (lang === 'en' ? ' selected' : '') + '>English</option>' +
+      '<option value="zh" style="color:#0f172a;background:#fff;"' + (lang === 'zh' ? ' selected' : '') + '>中文</option>' +
+      '</select>';
+  },
+
+  onLangSelectChange(lang) {
+    if (typeof I18N === 'undefined') return;
+    const next = I18N.setLang(lang);
+    const sel = document.getElementById('uiLangSelect');
+    if (sel && sel.value !== next) sel.value = next;
+    const pptSel = document.getElementById('pptLang');
+    if (pptSel) pptSel.value = next;
+    I18N.apply(document.body);
+    if (typeof window.onLanguageChange === 'function') {
+      window.onLanguageChange(next);
+    }
+  },
+
   renderTopNav(title, icon) {
     this.applyDeviceClass();
     const user = Auth.getUser();
+    const langHtml = this.renderLangSelect();
 
     if (this.isDesktop()) {
       // Desktop: Top bar without logout (sidebar has it)
       const html = '<div class="top-nav desktop-topnav">' +
         '<div class="nav-title"><i class="bi ' + icon + '"></i> ' + title + '</div>' +
         '<div class="nav-right">' +
+        langHtml +
         '<span class="user-name"><i class="bi bi-person-circle"></i> ' + (user ? user.name : '') +
         ' <span class="badge badge-info" style="font-size:11px;">' + (user ? user.role : '') + '</span></span>' +
         '</div></div>';
@@ -359,6 +385,7 @@ const UI = {
       const html = '<div class="top-nav">' +
         '<div class="nav-title"><i class="bi ' + icon + '"></i> ' + title + '</div>' +
         '<div class="nav-right">' +
+        langHtml +
         '<span class="user-name">' + (user ? user.name : '') + '</span>' +
         '<button class="btn-icon" onclick="Auth.logout()" title="ออกจากระบบ"><i class="bi bi-box-arrow-right"></i></button>' +
         '</div></div>';

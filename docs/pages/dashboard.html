@@ -488,6 +488,7 @@
 
   <script src="../js/api.js"></script>
   <script src="../js/auth.js"></script>
+  <script src="../js/i18n.js"></script>
   <script src="../js/ui.js"></script>
   <script src="../js/chart-tools.js"></script>
   <script src="../js/deck.js"></script>
@@ -1322,10 +1323,36 @@
     let lastDashboardPayloadSignature = '';
     const chartSignatures = { machine: '', product: '', productSummary: '', shift: '', trend: '', ngBreakdown: '', ngPareto: '' };
 
+    window.onLanguageChange = function () {
+      Object.keys(chartSignatures).forEach(k => { chartSignatures[k] = ''; });
+      if (dashboardData) {
+        renderKPIs(dashboardData.kpi, dashboardData.byMachine);
+        renderFixTracking();
+        renderMachineChart(dashboardData.byMachine);
+        renderProductChart(dashboardData.byProduct);
+        renderShiftChart(dashboardData.byShift);
+        renderTrendChart(dashboardData.dailyTrend);
+        refreshNgBreakdown();
+        refreshNgPareto();
+        renderNgComponentTable(dashboardData.ngByReasonComponent);
+        renderPartNgTable(dashboardData.partNg, dashboardData.byMachine);
+        renderTrendCalculationDetails(dashboardData.dailyTrendDetails, dashboardData.dailyTrend);
+        renderProductSummary(dashboardData.byProduct);
+        renderJobOrderSummary(dashboardData.byJobOrder);
+        renderMaintenance(dashboardData.maintenance);
+      }
+      if (window.I18N) I18N.apply(document.body);
+    };
+
     (function init() {
       if (!Auth.requirePermission('dashboard')) return;
       UI.renderTopNav('Dashboard', 'bi-graph-up');
       UI.renderNav('dashboard');
+      if (window.I18N) {
+        const pptSel = document.getElementById('pptLang');
+        if (pptSel) pptSel.value = I18N.getLang();
+        I18N.apply(document.body);
+      }
       applyDefaultShiftFilters();
       setupDashboardChartTools();
       loadTrendEventsFromStorage();
@@ -1668,6 +1695,7 @@
         await loadTable(data.dateRange, controller.signal);
         await loadDailyCheckSummary(data.dateRange, controller.signal);
         await loadManpowerCard(controller.signal);
+        if (window.I18N) I18N.apply(document.body);
       } catch (err) {
         if (seq !== dashLoadSeq || (err && err.cancelled)) return;
         if (!opts.silent) {
@@ -3779,7 +3807,7 @@
 
     function trendPlanHidden() {
       if (!trendChart) return true;
-      const idx = trendChart.data.datasets.findIndex(ds => ds.label === 'แผน');
+      const idx = trendChart.data.datasets.findIndex(ds => ds.stack === 'plan' || ds.label === 'แผน');
       return idx === -1 ? true : !trendChart.isDatasetVisible(idx);
     }
 
@@ -3865,11 +3893,12 @@
       const capacityMax = Math.max(0, ...planned);
       const yMax = capacityMax > 0 ? Math.max(capacityMax, ...agg.map(a => a.actual + a.defect), ...projVals('ช่วงคาดการณ์ 95% (FG)')) : undefined;
 
+      const t = (s) => (window.I18N ? I18N.t(s) : s);
       const datasets = [
-        { label: 'ผลิตจริง (FG)', data: pad(actual), type: 'bar', backgroundColor: 'rgba(52,168,83,0.7)', borderColor: '#34a853', borderWidth: 1, yAxisID: 'y', stack: 'production', order: 1, barPercentage: 0.9, categoryPercentage: 0.95, maxBarThickness: 24 },
+        { label: t('ผลิตจริง (FG)'), data: pad(actual), type: 'bar', backgroundColor: 'rgba(52,168,83,0.7)', borderColor: '#34a853', borderWidth: 1, yAxisID: 'y', stack: 'production', order: 1, barPercentage: 0.9, categoryPercentage: 0.95, maxBarThickness: 24 },
         // Plan line starts hidden (click "แผน" in the legend to show it); keep the
         // viewer's choice when the chart re-renders for a new range or machine.
-        { label: 'แผน', data: pad(planned), type: 'line', borderColor: '#1a73e8', borderDash: [5, 5], fill: false, tension: 0, yAxisID: 'y', stack: 'plan', order: 3, hidden: trendPlanHidden(), _noLabel: true },
+        { label: t('แผน'), data: pad(planned), type: 'line', borderColor: '#1a73e8', borderDash: [5, 5], fill: false, tension: 0, yAxisID: 'y', stack: 'plan', order: 3, hidden: trendPlanHidden(), _noLabel: true },
         { label: 'NG', data: pad(defect), type: 'bar', backgroundColor: 'rgba(234,67,53,0.75)', borderColor: '#ea4335', borderWidth: 1, yAxisID: 'y', stack: 'production', order: 2, barPercentage: 0.9, categoryPercentage: 0.95, maxBarThickness: 24 },
         { label: '% NG', data: pad(ngRates), type: 'line', borderColor: '#ff9800', backgroundColor: 'rgba(255,152,0,0.15)', borderWidth: 2, pointRadius: 3, fill: false, tension: 0.2, yAxisID: 'yRate', order: 4 },
         { label: '% OEE', data: pad(oeeRates), type: 'line', borderColor: '#8e24aa', backgroundColor: 'rgba(142,36,170,0.1)', borderWidth: 2, pointRadius: 3, pointBackgroundColor: '#8e24aa', fill: false, tension: 0.2, yAxisID: 'yOee', spanGaps: true, order: 5 }
