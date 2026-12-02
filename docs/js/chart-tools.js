@@ -26,6 +26,7 @@ const ChartTools = (() => {
 
   // ---------- ช่วงเวลา (id ของช่วง = วันแรกของช่วง YYYY-MM-DD) ----------
   const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const EN_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const PERIODS = [['day', 'วัน'], ['week', 'สัปดาห์'], ['month', 'เดือน'], ['quarter', 'ไตรมาส'], ['year', 'ปี']];
   const HORIZON_KEY = { day: 'daily', week: 'weekly', month: 'monthly', quarter: 'quarterly', year: 'yearly' };
   const D = (s) => new Date(s + 'T00:00:00Z');
@@ -61,10 +62,18 @@ const ChartTools = (() => {
     if (!id) return '';
     const d = D(id), m = d.getUTCMonth(), yy = String(d.getUTCFullYear()).slice(2);
     if (p === 'week') { const w = isoWeek(d); return `W${w.w}/${String(w.y).slice(2)}`; }
-    if (p === 'month') return `${TH_MON[m]} ${yy}`;
+    const lang = (typeof I18N !== 'undefined' && I18N.getLang) ? I18N.getLang() : 'th';
+    if (lang === 'zh') {
+      if (p === 'month') return `${yy}年${m + 1}月`;
+      if (p === 'quarter') return `Q${Math.floor(m / 3) + 1}/${yy}`;
+      if (p === 'year') return String(d.getUTCFullYear());
+      return `${m + 1}月${d.getUTCDate()}日`;
+    }
+    const mon = lang === 'en' ? EN_MON[m] : TH_MON[m];
+    if (p === 'month') return `${mon} ${yy}`;
     if (p === 'quarter') return `Q${Math.floor(m / 3) + 1}/${yy}`;
     if (p === 'year') return String(d.getUTCFullYear());
-    return `${d.getUTCDate()} ${TH_MON[m]}`;
+    return `${d.getUTCDate()} ${mon}`;
   }
 
   /**
@@ -215,7 +224,12 @@ const ChartTools = (() => {
     let on = !!store.get(sk, false);
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'ct-btn';
-    const paint = () => { btn.textContent = `🔢 ตัวเลข: ${on ? 'เปิด' : 'ปิด'}`; btn.classList.toggle('active', on); };
+    const paint = () => {
+      const raw = `🔢 ตัวเลข: ${on ? 'เปิด' : 'ปิด'}`;
+      btn.textContent = (typeof I18N !== 'undefined' && I18N.t) ? I18N.t(raw) : raw;
+      if (btn.firstChild) btn.firstChild._i18nOrig = raw;
+      btn.classList.toggle('active', on);
+    };
     btn.onclick = () => { on = !on; store.set(sk, on); paint(); onChange && onChange(on); };
     paint(); el.appendChild(btn);
     return { get value() { return on; } };
@@ -269,7 +283,14 @@ const ChartTools = (() => {
     btn.type = 'button'; btn.className = 'ct-btn ct-expand';
     let backdrop = null;
     const isOpen = () => card.classList.contains('ct-full');
-    const paint = () => { btn.textContent = isOpen() ? '✕ ย่อ' : '⛶ ขยาย'; btn.title = isOpen() ? 'ย่อกลับ (Esc)' : 'ขยายกราฟเต็มจอ'; };
+    const paint = () => {
+      const raw = isOpen() ? '✕ ย่อ' : '⛶ ขยาย';
+      const rawTitle = isOpen() ? 'ย่อกลับ (Esc)' : 'ขยายกราฟเต็มจอ';
+      btn.textContent = (typeof I18N !== 'undefined' && I18N.t) ? I18N.t(raw) : raw;
+      if (btn.firstChild) btn.firstChild._i18nOrig = raw;
+      btn.title = (typeof I18N !== 'undefined' && I18N.t) ? I18N.t(rawTitle) : rawTitle;
+      btn._i18nAttrOrig = Object.assign({}, btn._i18nAttrOrig, { title: rawTitle });
+    };
     const close = () => {
       if (!isOpen()) return;
       card.classList.remove('ct-full'); document.body.classList.remove('ct-full-open');
