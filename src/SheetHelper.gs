@@ -116,13 +116,35 @@ function mapRowsToObjects(headers, data) {
   });
 }
 
+/**
+ * Per-request memo of raw sheet values, switched on only while one read-heavy request
+ * (the dashboard) is being built. Several helpers it calls read the same sheet on their
+ * own — MaintenanceLog 3x, JobOrders 3x — and each read is a slow service round trip.
+ * Only the raw values are shared: every caller still gets freshly mapped row objects, so
+ * one caller tagging its rows can't leak into another's. Any write helper drops the
+ * sheet's entry (see invalidateMasterDataCacheFor), so a read after a write is fresh.
+ */
+var SHEET_VALUES_MEMO = null;
+
+function withSheetReadMemo(fn) {
+  var outer = SHEET_VALUES_MEMO;
+  if (!outer) SHEET_VALUES_MEMO = {};
+  try {
+    return fn();
+  } finally {
+    if (!outer) SHEET_VALUES_MEMO = null;
+  }
+}
+
 function getAllRows(sheetName) {
+  var memo = SHEET_VALUES_MEMO && SHEET_VALUES_MEMO[sheetName];
+  if (memo) return mapRowsToObjects(memo.headers, memo.data);
+
   var sheet = getSheet(sheetName);
   var lastRow = sheet.getLastRow();
-  if (lastRow < 2) return [];
-
-  var headers = getHeaders(sheet);
-  var data = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
+  var headers = lastRow < 2 ? [] : getHeaders(sheet);
+  var data = lastRow < 2 ? [] : sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
+  if (SHEET_VALUES_MEMO) SHEET_VALUES_MEMO[sheetName] = { headers: headers, data: data };
 
   return mapRowsToObjects(headers, data);
 }
@@ -203,6 +225,7 @@ function invalidateMasterDataCache() {
 }
 
 function invalidateMasterDataCacheFor(sheetName) {
+  if (SHEET_VALUES_MEMO) delete SHEET_VALUES_MEMO[sheetName];
   if (MASTER_DATA_SHEETS.indexOf(sheetName) !== -1) invalidateMasterDataCache();
 }
 
