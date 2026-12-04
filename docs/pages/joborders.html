@@ -109,6 +109,60 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="editModal" onclick="if (event.target === this) closeEdit()">
+    <div class="modal-content" style="max-width:560px;">
+      <button class="modal-close" onclick="closeEdit()">&times;</button>
+      <div class="card-title"><i class="bi bi-pencil-square"></i> แก้ไข Job Order <span id="editTitle" style="color:#4338ca;"></span></div>
+      <div class="planning-form-grid">
+        <div class="form-group">
+          <label class="form-label"><i class="bi bi-calendar3"></i> วันที่แผน</label>
+          <input type="date" class="form-input" id="editWorkDate">
+        </div>
+        <div class="form-group">
+          <label class="form-label"><i class="bi bi-calendar-check"></i> กำหนดส่ง</label>
+          <input type="date" class="form-input" id="editDueDate">
+        </div>
+        <div class="form-group">
+          <label class="form-label"><i class="bi bi-gear"></i> เครื่องจักร</label>
+          <select class="form-input" id="editMachineId" onchange="populateEditProducts()"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label"><i class="bi bi-box-seam"></i> รุ่นสินค้า</label>
+          <select class="form-input" id="editProductCode"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label"><i class="bi bi-123"></i> จำนวนเป้าหมาย (ชิ้น)</label>
+          <input type="number" class="form-input" id="editPlannedQty" min="1" step="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label"><i class="bi bi-clock"></i> กะการผลิต</label>
+          <select class="form-input" id="editShift">
+            <option value="ALL">ทุกกะ (All Shifts)</option>
+            <option value="A">กะ A</option>
+            <option value="B">กะ B</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label"><i class="bi bi-flag"></i> ความสำคัญ</label>
+          <select class="form-input" id="editPriority">
+            <option value="normal">ปกติ</option>
+            <option value="low">ต่ำ</option>
+            <option value="high">สูง</option>
+            <option value="urgent">เร่งด่วน</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label class="form-label">หมายเหตุ</label>
+          <textarea class="form-input" id="editRemark" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="text-xs text-muted mt-1" id="editLockNote"></div>
+      <div class="d-flex gap-2 mt-2">
+        <button class="btn btn-outline" style="flex:1;" onclick="closeEdit()">ยกเลิก</button>
+        <button class="btn btn-primary" style="flex:2;" id="editSaveBtn" onclick="saveEdit()"><i class="bi bi-save"></i> บันทึกการแก้ไข</button>
+      </div>
+    </div>
+  </div>
   <script src="../js/api.js"></script>
   <script src="../js/auth.js"></script>
   <script src="../js/ui.js"></script>
@@ -308,6 +362,7 @@
         const cancelButton = order.status !== 'completed' && order.status !== 'cancelled'
           ? '<button class="btn btn-outline btn-sm" style="color:var(--danger);" title="ยกเลิก" onclick="changeStatus(\'' + escJs(order.jobOrderId) + '\',\'cancelled\')"><i class="bi bi-slash-circle"></i></button>'
           : '';
+        const editButton = order.isUnassigned || !order.jobOrderId ? '' : '<button class="btn btn-outline btn-sm" title="แก้ไข" onclick="openEdit(\'' + escJs(order.jobOrderId) + '\')"><i class="bi bi-pencil-square"></i></button>';
         html += '<tr>' +
           '<td><strong style="color:#4338ca;">' + escHtml(order.jobOrderId) + '</strong>' +
             (order.queueNo ? ' <span class="badge" style="font-size:10px;padding:1px 6px;white-space:nowrap;background:' +
@@ -323,7 +378,7 @@
           '<td class="number">' + UI.formatNumber(remaining) + '</td>' +
           '<td class="planning-progress"><div class="progress-bar-container"><div class="progress-bar-fill" style="width:' + percent + '%;background:' + (percent >= 80 ? 'var(--success)' : percent >= 40 ? '#f59e0b' : '#3b82f6') + ';"></div></div><div class="text-xs text-muted mt-1">' + percent + '%</div></td>' +
           '<td><span class="badge" style="background:' + status.bg + ';color:' + status.color + ';white-space:nowrap;">' + status.label + '</span></td>' +
-          '<td><div class="d-flex gap-1">' + startButton + closeButton + cancelButton + '</div></td>' +
+          '<td><div class="d-flex gap-1">' + startButton + closeButton + editButton + cancelButton + '</div></td>' +
           '</tr>';
       });
       html += '</tbody></table></div>';
@@ -353,6 +408,151 @@
       } finally {
         UI.hideLoading();
         statusChangeInFlight = false;
+      }
+    }
+
+    let editingOrder = null;
+
+    function openEdit(jobOrderId) {
+      const order = allOrders.find(function(o) { return o.jobOrderId === jobOrderId; });
+      if (!order) return;
+      editingOrder = order;
+      document.getElementById('editTitle').textContent = order.jobOrderId;
+      document.getElementById('editWorkDate').value = order.workDate || '';
+      document.getElementById('editDueDate').value = order.dueDate || order.workDate || '';
+      document.getElementById('editPlannedQty').value = Number(order.plannedQty) || '';
+      document.getElementById('editShift').value = ['A', 'B'].indexOf(String(order.shift || '').toUpperCase()) !== -1
+        ? String(order.shift).toUpperCase() : 'ALL';
+      document.getElementById('editPriority').value = order.priority || 'normal';
+      document.getElementById('editRemark').value = order.remark || '';
+
+      const machineSelect = document.getElementById('editMachineId');
+      const currentMachine = String(order.machineId || '').toUpperCase() === 'ALL' ? 'ALL' : String(order.machineId || '');
+      machineSelect.innerHTML = '<option value="ALL">ทุกเครื่อง</option>' +
+        machines.map(function(m) {
+          const id = m.machineId || m.MachineID || '';
+          const name = m.machineName || m.MachineName || id;
+          return '<option value="' + escAttr(id) + '">' + escHtml(id + ' - ' + name) + '</option>';
+        }).join('');
+      if (currentMachine && !Array.from(machineSelect.options).some(function(o) { return o.value === currentMachine; })) {
+        machineSelect.insertAdjacentHTML('beforeend', '<option value="' + escAttr(currentMachine) + '">' + escHtml(currentMachine) + '</option>');
+      }
+      machineSelect.value = currentMachine;
+      populateEditProducts(order.productCode);
+
+      // Production and sorting entries are tied to the order's machine/product, so
+      // changing them after work was logged would orphan those entries.
+      const hasEntries = (Number(order.productionEntries) || 0) > 0 || (Number(order.sortingJobs) || 0) > 0;
+      machineSelect.disabled = hasEntries;
+      document.getElementById('editProductCode').disabled = hasEntries;
+      document.getElementById('editLockNote').textContent = hasEntries
+        ? '🔒 มีการลงยอดผลิต/คัดแล้ว จึงแก้ไขเครื่องจักรและรุ่นสินค้าไม่ได้'
+        : '';
+      document.getElementById('editModal').classList.add('show');
+    }
+
+    function populateEditProducts(selected) {
+      const machineId = document.getElementById('editMachineId').value;
+      const machine = machines.find(function(m) { return (m.machineId || m.MachineID) === machineId; });
+      const assignedText = machine ? (machine.assignedProducts || machine.AssignedProducts || '') : '';
+      const assigned = String(assignedText || '').split(',').map(function(v) { return v.trim(); }).filter(Boolean);
+      const available = assigned.length ? products.filter(function(p) {
+        return assigned.indexOf(p.productCode || p.ProductCode) !== -1;
+      }) : products;
+      const select = document.getElementById('editProductCode');
+      const previous = selected !== undefined ? selected : select.value;
+      select.innerHTML = '<option value="">-- เลือกสินค้า --</option>' +
+        available.map(function(p) {
+          const code = p.productCode || p.ProductCode || '';
+          const name = p.productName || p.ProductName || code;
+          return '<option value="' + escAttr(code) + '">' + escHtml(code + ' - ' + name) + '</option>';
+        }).join('');
+      if (!previous) return;
+      if (Array.from(select.options).some(function(o) { return o.value === previous; })) {
+        select.value = previous;
+      } else if (selected !== undefined) {
+        // Keep the order's current product visible even if the master list changed.
+        select.insertAdjacentHTML('beforeend', '<option value="' + escAttr(previous) + '">' + escHtml(previous) + '</option>');
+        select.value = previous;
+      } else {
+        UI.showToast('สินค้า ' + previous + ' ไม่ได้กำหนดให้เครื่องนี้ กรุณาเลือกสินค้าใหม่', 'warning');
+      }
+    }
+
+    function closeEdit() {
+      document.getElementById('editModal').classList.remove('show');
+      editingOrder = null;
+    }
+
+    let editInFlight = false;
+
+    async function saveEdit() {
+      if (!editingOrder || editInFlight) return;
+      const order = editingOrder;
+      const form = {
+        workDate: document.getElementById('editWorkDate').value,
+        dueDate: document.getElementById('editDueDate').value,
+        machineId: document.getElementById('editMachineId').value,
+        productCode: document.getElementById('editProductCode').value,
+        plannedQty: Number(document.getElementById('editPlannedQty').value),
+        shift: document.getElementById('editShift').value,
+        priority: document.getElementById('editPriority').value,
+        remark: document.getElementById('editRemark').value.trim()
+      };
+      if (!form.workDate || !form.dueDate || !form.machineId || !form.productCode || !(form.plannedQty > 0)) {
+        UI.showToast('กรุณากรอกวันที่ เครื่องจักร สินค้า และจำนวนแผนให้ครบ', 'warning');
+        return;
+      }
+      if (form.dueDate < form.workDate) {
+        UI.showToast('กำหนดส่งต้องไม่ก่อนวันที่แผน', 'warning');
+        return;
+      }
+      const current = {
+        workDate: order.workDate || '',
+        dueDate: order.dueDate || order.workDate || '',
+        machineId: String(order.machineId || '').toUpperCase() === 'ALL' ? 'ALL' : String(order.machineId || ''),
+        productCode: order.productCode || '',
+        plannedQty: Number(order.plannedQty) || 0,
+        shift: String(order.shift || 'ALL').toUpperCase(),
+        priority: order.priority || 'normal',
+        remark: order.remark || ''
+      };
+      // Send only the fields that changed so the action log shows exactly what was edited.
+      const updates = {};
+      Object.keys(form).forEach(function(key) {
+        if (form[key] !== current[key]) updates[key] = form[key];
+      });
+      if (updates.machineId !== undefined || updates.productCode !== undefined) {
+        updates.machineId = form.machineId;
+        updates.productCode = form.productCode;
+      }
+      if (!Object.keys(updates).length) {
+        UI.showToast('ไม่มีข้อมูลที่เปลี่ยนแปลง', 'info');
+        closeEdit();
+        return;
+      }
+      editInFlight = true;
+      const btn = document.getElementById('editSaveBtn');
+      btn.disabled = true;
+      UI.showLoading('กำลังบันทึกการแก้ไข...');
+      try {
+        // Field updates are idempotent, so a replay through the redirect hop is safe.
+        const result = await API.post('updateJobOrder',
+          { jobOrderId: order.jobOrderId, updates: updates },
+          { retries: 2, timeoutMs: 20000 });
+        UI.showToast(result.message || 'บันทึกแล้ว', result.success ? 'success' : 'error');
+        if (result.success) {
+          closeEdit();
+          loadOrders();
+        }
+      } catch (err) {
+        UI.showToast('เน็ตช้า/ไม่ตอบกลับ — กำลังตรวจสอบข้อมูลที่บันทึกจริง', 'warning');
+        closeEdit();
+        loadOrders();
+      } finally {
+        UI.hideLoading();
+        btn.disabled = false;
+        editInFlight = false;
       }
     }
 
