@@ -289,12 +289,56 @@ function updateJobOrder(token, jobOrderId, updates) {
       patch.ClosedAt = getWorkDate(new Date());
     }
   }
+  var effectiveWorkDate = String(existing.WorkDate || '');
+  if (updates.workDate !== undefined) {
+    var workDate = String(updates.workDate || '').trim();
+    if (!isValidIsoDate(workDate)) return { success: false, message: 'วันที่งานไม่ถูกต้อง' };
+    patch.WorkDate = workDate;
+    effectiveWorkDate = workDate;
+  }
   if (updates.dueDate !== undefined) {
     var dueDate = String(updates.dueDate || '');
-    if (!isValidIsoDate(dueDate) || dueDate < String(existing.WorkDate || '')) {
-      return { success: false, message: 'กำหนดส่งไม่ถูกต้อง' };
+    if (!isValidIsoDate(dueDate) || dueDate < effectiveWorkDate) {
+      return { success: false, message: 'กำหนดส่งต้องไม่ก่อนวันที่งาน' };
     }
     patch.DueDate = dueDate;
+  } else if (patch.WorkDate && String(existing.DueDate || '') && String(existing.DueDate) < effectiveWorkDate) {
+    return { success: false, message: 'กำหนดส่งต้องไม่ก่อนวันที่งาน' };
+  }
+  if (updates.plannedQty !== undefined) {
+    var plannedQty = Number(updates.plannedQty);
+    if (isNaN(plannedQty) || plannedQty <= 0) return { success: false, message: 'จำนวนแผนต้องมากกว่า 0' };
+    patch.PlannedQty = plannedQty;
+  }
+  if (updates.shift !== undefined) {
+    var shift = String(updates.shift || 'ALL').trim().toUpperCase();
+    if (['A', 'B', 'ALL'].indexOf(shift) === -1) return { success: false, message: 'กะไม่ถูกต้อง' };
+    patch.Shift = shift;
+  }
+  if (updates.machineId !== undefined || updates.productCode !== undefined) {
+    var machineId = String(updates.machineId !== undefined ? updates.machineId : existing.MachineID || '').trim();
+    var productCode = String(updates.productCode !== undefined ? updates.productCode : existing.ProductCode || '').trim();
+    if (!machineId || !productCode) return { success: false, message: 'กรุณาเลือกเครื่องจักรและสินค้า' };
+    if (machineId.toUpperCase() === 'ALL') {
+      machineId = 'ALL';
+    } else {
+      var machine = findRow('Machines', 'MachineID', machineId);
+      if (!machine) return { success: false, message: 'ไม่พบเครื่องจักร' };
+      var assigned = machine.AssignedProducts ? String(machine.AssignedProducts).split(',').map(function(code) {
+        return code.trim();
+      }) : [];
+      if (assigned.length && assigned.indexOf(productCode) === -1) {
+        return { success: false, message: 'สินค้านี้ไม่ได้กำหนดให้เครื่องจักรนี้' };
+      }
+    }
+    if (productCode !== String(existing.ProductCode || '')) {
+      var product = findRow('Products', 'ProductCode', productCode);
+      if (!product || !isActiveValue(product.Active)) {
+        return { success: false, message: 'ไม่พบสินค้าที่เปิดใช้งาน' };
+      }
+    }
+    patch.MachineID = machineId;
+    patch.ProductCode = productCode;
   }
   if (updates.priority !== undefined) {
     var priority = String(updates.priority || 'normal').toLowerCase();
@@ -325,6 +369,7 @@ function makeJobOrderProgress(row) {
     dueDate: base.dueDate || '',
     machineId: base.machineId || '',
     productCode: base.productCode || '',
+    shift: base.shift || 'ALL',
     plannedQty: base.plannedQty || 0,
     priority: base.priority || 'normal',
     status: base.status || 'open',
