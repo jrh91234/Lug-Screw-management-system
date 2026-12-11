@@ -94,8 +94,60 @@ function createSession(employeeId) {
     expiry: expiry.getTime()
   });
 
-  props.setProperty('session_' + token, sessionData);
+  // Sessions live in Script Properties, which has a 500KB total quota. Expired
+  // sessions were never removed (only when that same token was used again), so
+  // every login since go-live added a row until the quota filled up and
+  // setProperty began throwing — at which point nobody could log in at all.
+  // Sweep expired sessions on each login, and if the write still fails, sweep
+  // harder and retry once.
+  purgeExpiredSessions(props, 300);
+  try {
+    props.setProperty('session_' + token, sessionData);
+  } catch (e) {
+    Logger.log('createSession: setProperty failed (' + e.message + '), purging sessions and retrying');
+    purgeExpiredSessions(props, 0);
+    props.setProperty('session_' + token, sessionData);
+  }
   return token;
+}
+
+/**
+ * Deletes expired or unreadable session_* entries from Script Properties.
+ * maxDeletes > 0 caps how many are removed in one call so a login stays fast
+ * while a large backlog drains over a few logins; 0 removes them all.
+ * Returns the number of entries removed.
+ */
+function purgeExpiredSessions(props, maxDeletes) {
+  props = props || PropertiesService.getScriptProperties();
+  var all;
+  try {
+    all = props.getProperties();
+  } catch (e) {
+    Logger.log('purgeExpiredSessions: getProperties failed: ' + e.message);
+    return 0;
+  }
+  var now = new Date().getTime();
+  var removed = 0;
+  for (var key in all) {
+    if (key.indexOf('session_') !== 0) continue;
+    var expired = true;
+    try {
+      var session = JSON.parse(all[key]);
+      expired = !session || !(Number(session.expiry) > now);
+    } catch (e) {
+      expired = true;
+    }
+    if (!expired) continue;
+    try {
+      props.deleteProperty(key);
+      removed++;
+    } catch (e) {
+      Logger.log('purgeExpiredSessions: delete failed for ' + key + ': ' + e.message);
+    }
+    if (maxDeletes > 0 && removed >= maxDeletes) break;
+  }
+  if (removed) Logger.log('purgeExpiredSessions: removed ' + removed + ' expired session(s)');
+  return removed;
 }
 
 function validateSession(token) {
