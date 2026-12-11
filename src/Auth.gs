@@ -100,12 +100,16 @@ function createSession(employeeId) {
   // setProperty began throwing — at which point nobody could log in at all.
   // Sweep expired sessions on each login, and if the write still fails, sweep
   // harder and retry once.
-  purgeExpiredSessions(props, 300);
+  // Each deleteProperty is a separate service call, so a large backlog cannot be
+  // cleared inside one login without blowing the front end's 20s request deadline
+  // (the page then reports "cannot connect to server"). Spend a small time budget
+  // per login and let the backlog drain over the next logins.
+  purgeExpiredSessions(props, 1500);
   try {
     props.setProperty('session_' + token, sessionData);
   } catch (e) {
     Logger.log('createSession: setProperty failed (' + e.message + '), purging sessions and retrying');
-    purgeExpiredSessions(props, 0);
+    purgeExpiredSessions(props, 8000);
     props.setProperty('session_' + token, sessionData);
   }
   return token;
@@ -113,11 +117,12 @@ function createSession(employeeId) {
 
 /**
  * Deletes expired or unreadable session_* entries from Script Properties.
- * maxDeletes > 0 caps how many are removed in one call so a login stays fast
- * while a large backlog drains over a few logins; 0 removes them all.
+ * budgetMs > 0 stops deleting once that much time has passed, so a login stays
+ * fast while a large backlog drains over several logins; 0 means no limit.
  * Returns the number of entries removed.
  */
-function purgeExpiredSessions(props, maxDeletes) {
+function purgeExpiredSessions(props, budgetMs) {
+  var startedAt = new Date().getTime();
   props = props || PropertiesService.getScriptProperties();
   var all;
   try {
@@ -144,7 +149,7 @@ function purgeExpiredSessions(props, maxDeletes) {
     } catch (e) {
       Logger.log('purgeExpiredSessions: delete failed for ' + key + ': ' + e.message);
     }
-    if (maxDeletes > 0 && removed >= maxDeletes) break;
+    if (budgetMs > 0 && new Date().getTime() - startedAt >= budgetMs) break;
   }
   if (removed) Logger.log('purgeExpiredSessions: removed ' + removed + ' expired session(s)');
   return removed;
