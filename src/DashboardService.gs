@@ -48,6 +48,13 @@ function resolveDashboardDateRange(dateRange) {
 }
 
 function getDashboardData(token, dateRange, shiftABFilter, shiftDNFilter, productFilter, jobOrderFilter) {
+  // Read each sheet once for the whole dashboard (see withSheetReadMemo).
+  return withSheetReadMemo(function() {
+    return buildDashboardData_(token, dateRange, shiftABFilter, shiftDNFilter, productFilter, jobOrderFilter);
+  });
+}
+
+function buildDashboardData_(token, dateRange, shiftABFilter, shiftDNFilter, productFilter, jobOrderFilter) {
   var user = validateSession(token);
   if (!user) {
     return { success: false, message: 'กรุณาเข้าสู่ระบบใหม่' };
