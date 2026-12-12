@@ -51,7 +51,7 @@
 
     <!-- Time Period Selection -->
     <div class="card hidden" id="timePeriodSection">
-      <div class="card-title"><i class="bi bi-clock"></i> ช่วงเวลา (รายชั่วโมง)</div>
+      <div class="card-title"><i class="bi bi-clock"></i> ช่วงเวลา (รายชั่วโมง) <span id="timePeriodMode" class="text-muted text-sm"></span></div>
       <div id="hourlyGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div>
     </div>
 
@@ -157,6 +157,9 @@
     let selectedProduct = null;
     let selectedJobOrderId = '';
     let selectedTimePeriod = null;
+    // false = the hourly slot follows the current Bangkok hour on its own; true = the
+    // user tapped a different slot, which we then leave alone until the next save.
+    let timePeriodManual = false;
     let allMachines = [];
     let currentBOMComponents = [];
     let currentUser = null;
@@ -583,9 +586,7 @@
       loadMachineJobOrder();
 
       setEntrySectionsVisible(true);
-      if (!selectedTimePeriod) {
-        autoSelectTimePeriod();
-      }
+      autoSelectTimePeriod();
       document.getElementById('actualQty').focus();
     }
 
@@ -868,24 +869,83 @@
           selectedTimePeriod = null;
         }
       });
+      // Runs on load, on every work-date change and every 30s, so the auto slot
+      // moves on to the next hour by itself while the page stays open.
+      autoSelectTimePeriod();
     }
     buildHourlyGrid();
     // Open each slot as its hour arrives, without needing a reload.
     setInterval(refreshTimeSlotAvailability, 30 * 1000);
 
+    // Bangkok wall clock, whatever time zone the device is set to.
+    function bangkokNow() {
+      return new Date(Date.now() + 7 * 3600 * 1000); // read with getUTC*()
+    }
+
+    function currentHourPeriod() {
+      const hh = String(bangkokNow().getUTCHours()).padStart(2, '0');
+      return hh + ':00-' + hh + ':59';
+    }
+
+    // The work date the current hour belongs to (08:00 → 07:59 next day).
+    function currentBangkokWorkDate() {
+      const d = bangkokNow();
+      if (d.getUTCHours() < 8) d.setUTCDate(d.getUTCDate() - 1);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function isCurrentWorkDate() {
+      return (selectedWorkDate || getAutoWorkDate()) === currentBangkokWorkDate();
+    }
+
+    function setActiveTimePeriod(period) {
+      document.querySelectorAll('.time-period-btn').forEach(b => {
+        b.classList.toggle('active', !!period && b.dataset.period === period);
+      });
+      selectedTimePeriod = period || null;
+    }
+
+    // Picks the slot for the current hour so nobody has to tap it. A manual pick is
+    // respected. When back-filling an older work date the current hour means nothing,
+    // so the user chooses the slot themselves.
     function autoSelectTimePeriod() {
-      const hour = new Date().getHours();
-      const hh = String(hour).padStart(2, '0');
-      const period = hh + ':00-' + hh + ':59';
-      const btn = document.querySelector('.time-period-btn[data-period="' + period + '"]');
-      if (btn && !btn.disabled) selectTimePeriod(btn, period);
+      if (!document.querySelector('.time-period-btn')) return; // grid not built yet
+      if (!timePeriodManual) {
+        if (isCurrentWorkDate()) {
+          const period = currentHourPeriod();
+          const btn = document.querySelector('.time-period-btn[data-period="' + period + '"]');
+          if (selectedTimePeriod !== period && btn && !btn.disabled) setActiveTimePeriod(period);
+        } else if (selectedTimePeriod) {
+          setActiveTimePeriod(null);
+        }
+      }
+      renderTimePeriodMode();
+    }
+
+    function renderTimePeriodMode() {
+      const el = document.getElementById('timePeriodMode');
+      if (!el) return;
+      if (timePeriodManual) {
+        el.innerHTML = '· เลือกเอง <button class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:12px;" onclick="resetTimePeriodAuto()">' +
+          '<i class="bi bi-arrow-repeat"></i> อัตโนมัติ</button>';
+      } else if (isCurrentWorkDate()) {
+        el.innerHTML = '· <i class="bi bi-magic"></i> อัตโนมัติตามเวลาปัจจุบัน';
+      } else {
+        el.textContent = '· ลงย้อนหลัง: กรุณาเลือกช่วงเวลา';
+      }
+    }
+
+    function resetTimePeriodAuto() {
+      timePeriodManual = false;
+      autoSelectTimePeriod();
     }
 
     function selectTimePeriod(el, period) {
       if (el && el.disabled) return;
-      document.querySelectorAll('.time-period-btn').forEach(b => b.classList.remove('active'));
-      el.classList.add('active');
-      selectedTimePeriod = period;
+      // Tapping the current hour on today's work date just means "auto" again.
+      timePeriodManual = !(isCurrentWorkDate() && period === currentHourPeriod());
+      setActiveTimePeriod(period);
+      renderTimePeriodMode();
     }
 
     function generateClientRequestId() {
@@ -914,6 +974,7 @@
       const actualQty = document.getElementById('actualQty').value;
       if (!selectedMachine) { UI.showToast('กรุณาเลือกเครื่องจักร', 'warning'); return; }
       if (!selectedProduct) { UI.showToast('กรุณาเลือกผลิตภัณฑ์', 'warning'); return; }
+      autoSelectTimePeriod(); // the hour may have rolled over since the form was filled
       if (!selectedTimePeriod) { UI.showToast('กรุณาเลือกช่วงเวลา', 'warning'); return; }
       const periodHour = Number(String(selectedTimePeriod).split(':')[0]);
       if (!isTimeSlotOpen(periodHour, selectedWorkDate || getAutoWorkDate())) {
@@ -949,6 +1010,9 @@
         if (result.success) {
           pendingSubmit = null;
           UI.showToast(result.message, result.duplicate ? 'info' : 'success');
+          // A manual slot pick covers one entry; go back to following the clock.
+          timePeriodManual = false;
+          autoSelectTimePeriod();
           document.getElementById('actualQty').value = '1300';
           document.getElementById('defectQty').value = '0';
           document.getElementById('ngRemarkSelect').value = '';
