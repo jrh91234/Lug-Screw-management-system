@@ -586,7 +586,7 @@
       loadMachineJobOrder();
 
       setEntrySectionsVisible(true);
-      autoSelectTimePeriod();
+      refreshTimeSlotAvailability(); // also picks the current-hour slot
       document.getElementById('actualQty').focus();
     }
 
@@ -974,7 +974,9 @@
       const actualQty = document.getElementById('actualQty').value;
       if (!selectedMachine) { UI.showToast('กรุณาเลือกเครื่องจักร', 'warning'); return; }
       if (!selectedProduct) { UI.showToast('กรุณาเลือกผลิตภัณฑ์', 'warning'); return; }
-      autoSelectTimePeriod(); // the hour may have rolled over since the form was filled
+      // The hour may have rolled over since the form was filled (and since the last
+      // 30s availability refresh): re-open slots first, which also re-picks the auto slot.
+      refreshTimeSlotAvailability();
       if (!selectedTimePeriod) { UI.showToast('กรุณาเลือกช่วงเวลา', 'warning'); return; }
       const periodHour = Number(String(selectedTimePeriod).split(':')[0]);
       if (!isTimeSlotOpen(periodHour, selectedWorkDate || getAutoWorkDate())) {
