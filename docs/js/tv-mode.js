@@ -20,6 +20,13 @@
   var MACHINE_COLORS = ['#3b9cff', '#2ee59d', '#ffb020', '#b07cff', '#ff6b9a', '#22d3ee', '#a3e635', '#ff8a4c',
     '#f472b6', '#60a5fa', '#34d399', '#facc15'];
   var TH_DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+  // ?date=YYYY-MM-DD shows that past work day (whole day elapsed) instead of today,
+  // e.g. pages/dashboard.html?tv=1&date=2026-12-12. Without it nothing changes.
+  var fixedDay = (function () {
+    var m = /[?&]date=(\d{4}-\d{2}-\d{2})\b/.exec(location.search);
+    return m ? m[1] : null;
+  })();
+  function boardRange() { return fixedDay ? { from: fixedDay, to: fixedDay } : 'today'; }
   var TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
   var state = {
@@ -287,7 +294,7 @@
         if (Array.isArray(ms)) state.machines = ms;
       } catch (e) {}
       if (!state.active) return;
-      await loadDashboard('today', { silent: !first });
+      await loadDashboard(boardRange(), { silent: !first });
     } finally {
       state.refreshing = false;
     }
@@ -377,7 +384,7 @@
     });
 
     var n = bkkNow();
-    var curIdx = HOUR_ORDER.indexOf(n.h);
+    var curIdx = fixedDay ? HOUR_ORDER.length - 1 : HOUR_ORDER.indexOf(n.h);
     // Viewing yesterday's work day (data still says so) -> treat the whole day as elapsed
     var trend = (d.dailyTrend && d.dailyTrend[dateKey]) || {};
     var detail = (d.dailyTrendDetails && d.dailyTrendDetails[dateKey]) || {};
@@ -395,7 +402,7 @@
     ids.forEach(function (id) { hourly[id].forEach(function (v, i) { totals[i] += v; }); });
     var total = Number(d.kpi && d.kpi.totalOutput) || totals.reduce(function (a, b) { return a + b; }, 0);
 
-    var elapsed = curIdx + n.m / 60; // hours since 08:00
+    var elapsed = curIdx + (fixedDay ? 1 : n.m / 60); // hours since 08:00
     var expected = planned > 0 ? Math.min(planned, planned * elapsed / 24) : 0;
 
     return {
@@ -419,7 +426,7 @@
     var d = s.d;
     var dk = d.dateRange && d.dateRange.to;
     var sub = $('tvSubtitle');
-    if (sub) sub.textContent = 'วันทำงาน ' + (dk || '-') + ' · 08:00 - 07:59 · ทุกกะ / ทุกรุ่น';
+    if (sub) sub.textContent = (fixedDay ? '⏪ ย้อนหลัง · ' : '') + 'วันทำงาน ' + (dk || '-') + ' · 08:00 - 07:59 · ทุกกะ / ทุกรุ่น';
 
     var totalEl = $('tvTotal');
     animateNumber(totalEl, s.total, { duration: 1800 });
