@@ -114,6 +114,11 @@
       <button class="modal-close" onclick="closeEdit()">&times;</button>
       <div class="card-title"><i class="bi bi-pencil-square"></i> แก้ไข Job Order <span id="editTitle" style="color:#4338ca;"></span></div>
       <div class="planning-form-grid">
+        <div class="form-group full">
+          <label class="form-label"><i class="bi bi-hash"></i> เลข Job Order</label>
+          <input type="text" class="form-input" id="editJobOrderId" maxlength="40" autocomplete="off" spellcheck="false">
+          <div class="text-xs text-muted mt-1">ใช้ได้เฉพาะ A-Z, 0-9, _ และ - (3-40 ตัวอักษร) · ยอดผลิต/งานคัด/เครื่องจักรที่อ้างถึงเลขเดิมจะถูกเปลี่ยนตามอัตโนมัติ</div>
+        </div>
         <div class="form-group">
           <label class="form-label"><i class="bi bi-calendar3"></i> วันที่แผน</label>
           <input type="date" class="form-input" id="editWorkDate">
@@ -418,6 +423,7 @@
       if (!order) return;
       editingOrder = order;
       document.getElementById('editTitle').textContent = order.jobOrderId;
+      document.getElementById('editJobOrderId').value = order.jobOrderId;
       document.getElementById('editWorkDate').value = order.workDate || '';
       document.getElementById('editDueDate').value = order.dueDate || order.workDate || '';
       document.getElementById('editPlannedQty').value = Number(order.plannedQty) || '';
@@ -507,6 +513,21 @@
         UI.showToast('กำหนดส่งต้องไม่ก่อนวันที่แผน', 'warning');
         return;
       }
+      const newJobOrderId = document.getElementById('editJobOrderId').value.trim();
+      if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,39}$/.test(newJobOrderId)) {
+        UI.showToast('เลข Job Order ใช้ได้เฉพาะ A-Z, 0-9, _ และ - (3-40 ตัวอักษร)', 'warning');
+        return;
+      }
+      if (newJobOrderId !== order.jobOrderId) {
+        const upper = newJobOrderId.toUpperCase();
+        if (allOrders.some(function(o) {
+          return o.jobOrderId && o.jobOrderId !== order.jobOrderId && String(o.jobOrderId).toUpperCase() === upper;
+        })) {
+          UI.showToast('เลข Job Order ' + newJobOrderId + ' มีอยู่แล้ว', 'warning');
+          return;
+        }
+        if (!confirm('เปลี่ยนเลข Job Order จาก ' + order.jobOrderId + ' เป็น ' + newJobOrderId + ' ?\nยอดผลิต งานคัด และเครื่องจักรที่ใช้เลขเดิมจะถูกเปลี่ยนตามทั้งหมด')) return;
+      }
       const current = {
         workDate: order.workDate || '',
         dueDate: order.dueDate || order.workDate || '',
@@ -526,6 +547,7 @@
         updates.machineId = form.machineId;
         updates.productCode = form.productCode;
       }
+      if (newJobOrderId !== order.jobOrderId) updates.jobOrderId = newJobOrderId;
       if (!Object.keys(updates).length) {
         UI.showToast('ไม่มีข้อมูลที่เปลี่ยนแปลง', 'info');
         closeEdit();
@@ -537,9 +559,10 @@
       UI.showLoading('กำลังบันทึกการแก้ไข...');
       try {
         // Field updates are idempotent, so a replay through the redirect hop is safe.
+        // A rename is not (the old number is gone after the first try), so it is sent once.
         const result = await API.post('updateJobOrder',
           { jobOrderId: order.jobOrderId, updates: updates },
-          { retries: 2, timeoutMs: 20000 });
+          { retries: updates.jobOrderId ? 0 : 2, timeoutMs: updates.jobOrderId ? 45000 : 20000 });
         UI.showToast(result.message || 'บันทึกแล้ว', result.success ? 'success' : 'error');
         if (result.success) {
           closeEdit();

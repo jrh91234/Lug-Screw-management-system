@@ -177,6 +177,23 @@ function validateJobOrderForEntry(jobOrderId, machineId, productCode) {
   return { valid: true, jobOrderId: id, row: row };
 }
 
+var JOB_ORDER_ID_FORMAT_MESSAGE = 'เลข Job Order ใช้ได้เฉพาะ A-Z, 0-9, _ และ - (3-40 ตัวอักษร)';
+
+function isValidJobOrderIdFormat(id) {
+  return /^[A-Za-z0-9][A-Za-z0-9_-]{2,39}$/.test(String(id || ''));
+}
+
+/**
+ * Every column outside the JobOrders master that stores a Job Order number. A rename
+ * rewrites all of them so production/sorting progress and the machines' current order
+ * keep pointing at the order. Add new referencing columns here.
+ */
+var JOB_ORDER_REFERENCE_COLUMNS = [
+  { sheet: 'ProductionLog', column: 'JobOrderID' },
+  { sheet: 'SortingLog', column: 'JobOrderID' },
+  { sheet: 'Machines', column: 'CurrentJobOrder' }
+];
+
 // Granted by the joborders permission: on for supervisors and admins by default,
 // and an admin can grant it to anyone else on the user's permissions.
 function canManageJobOrders(token) {
@@ -230,10 +247,8 @@ function createJobOrder(token, data) {
   var requestedJobOrderId = String(data.jobOrderId || '').trim();
   var jobOrderId = requestedJobOrderId;
   if (requestedJobOrderId) {
-    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,39}$/.test(requestedJobOrderId)) {
-      return { success: false, message: 'เลข Job Order ใช้ได้เฉพาะ A-Z, 0-9, _ และ - (3-40 ตัวอักษร)' };
-    }
-    if (findRow('JobOrders', 'JobOrderID', requestedJobOrderId)) {
+    if (!isValidJobOrderIdFormat(requestedJobOrderId)) return { success: false, message: JOB_ORDER_ID_FORMAT_MESSAGE };
+    if (findJobOrderIdConflict(requestedJobOrderId, '')) {
       return { success: false, message: 'เลข Job Order นี้มีอยู่แล้ว' };
     }
   } else {
@@ -277,6 +292,18 @@ function updateJobOrder(token, jobOrderId, updates) {
 
   updates = updates || {};
   var patch = {};
+  var newJobOrderId = '';
+  if (updates.jobOrderId !== undefined) {
+    newJobOrderId = String(updates.jobOrderId || '').trim();
+    if (newJobOrderId === jobOrderId) {
+      newJobOrderId = '';
+    } else {
+      if (!isValidJobOrderIdFormat(newJobOrderId)) return { success: false, message: JOB_ORDER_ID_FORMAT_MESSAGE };
+      if (findJobOrderIdConflict(newJobOrderId, jobOrderId)) {
+        return { success: false, message: 'เลข Job Order ' + newJobOrderId + ' มีอยู่แล้ว' };
+      }
+    }
+  }
   if (updates.status !== undefined) {
     var status = String(updates.status || '').toLowerCase();
     if (JOB_ORDER_STATUSES.indexOf(status) === -1) return { success: false, message: 'สถานะ Job Order ไม่ถูกต้อง' };
@@ -349,13 +376,63 @@ function updateJobOrder(token, jobOrderId, updates) {
   }
   if (updates.remark !== undefined) patch.Remark = String(updates.remark || '');
 
-  if (Object.keys(patch).length === 0) return { success: false, message: 'ไม่มีข้อมูลที่ต้องการแก้ไข' };
-  updateRow('JobOrders', 'JobOrderID', jobOrderId, patch);
-  writeActionLog(access.user.employeeId, access.user.name, 'update_job_order', {
-    jobOrderId: jobOrderId,
-    updates: patch
+  if (Object.keys(patch).length === 0 && !newJobOrderId) {
+    return { success: false, message: 'ไม่มีข้อมูลที่ต้องการแก้ไข' };
+  }
+  if (Object.keys(patch).length) {
+    updateRow('JobOrders', 'JobOrderID', jobOrderId, patch);
+    writeActionLog(access.user.employeeId, access.user.name, 'update_job_order', {
+      jobOrderId: jobOrderId,
+      updates: patch
+    });
+  }
+  if (!newJobOrderId) return { success: true, jobOrderId: jobOrderId, message: 'อัปเดต Job Order สำเร็จ' };
+
+  var renamed = renameJobOrderId(jobOrderId, newJobOrderId);
+  if (!renamed.success) {
+    var prefix = Object.keys(patch).length ? 'บันทึกข้อมูลอื่นแล้ว แต่เปลี่ยนเลขไม่สำเร็จ: ' : '';
+    return { success: false, message: prefix + renamed.message };
+  }
+  writeActionLog(access.user.employeeId, access.user.name, 'rename_job_order', {
+    oldJobOrderId: jobOrderId,
+    newJobOrderId: newJobOrderId,
+    references: renamed.counts
   });
-  return { success: true, message: 'อัปเดต Job Order สำเร็จ' };
+  return {
+    success: true,
+    jobOrderId: newJobOrderId,
+    message: 'อัปเดต Job Order สำเร็จ (เปลี่ยนเลขเป็น ' + newJobOrderId + ')'
+  };
+}
+
+/**
+ * An existing order whose number equals newId, ignoring case so JO-1 and jo-1 can't
+ * both exist (they look the same on paper). The order being renamed doesn't count,
+ * so changing only the letter case of its own number is allowed.
+ */
+function findJobOrderIdConflict(newId, currentId) {
+  var wanted = String(newId || '').trim().toUpperCase();
+  var self = String(currentId || '').trim();
+  return getAllRows('JobOrders').some(function(row) {
+    var id = String(row.JobOrderID || '').trim();
+    return id && id !== self && id.toUpperCase() === wanted;
+  });
+}
+
+/**
+ * Change a Job Order's number in the master and in every record that refers to it,
+ * all under one lock. The uniqueness check is repeated inside the lock so two people
+ * renaming to the same number at once can't both succeed.
+ */
+function renameJobOrderId(oldId, newId) {
+  ensureJobOrderSheet();
+  var targets = [{ sheet: 'JobOrders', column: 'JobOrderID' }].concat(JOB_ORDER_REFERENCE_COLUMNS);
+  var result = renameValueInColumns(targets, oldId, newId, function() {
+    if (!findRow('JobOrders', 'JobOrderID', oldId)) return 'ไม่พบ Job Order: ' + oldId;
+    if (findJobOrderIdConflict(newId, oldId)) return 'เลข Job Order ' + newId + ' มีอยู่แล้ว';
+    return '';
+  });
+  return result;
 }
 
 function makeJobOrderProgress(row) {
