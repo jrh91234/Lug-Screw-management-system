@@ -333,6 +333,66 @@ function updateRows(sheetName, matchColumn, updatesByKey) {
   return count;
 }
 
+/**
+ * Replace every cell equal to oldValue with newValue in the given columns, across
+ * several sheets, under ONE script lock so no other write lands half-way through a
+ * rename. targets is a list of { sheet, column }; a sheet or column that doesn't
+ * exist is skipped. Only matching cells are written (consecutive matches go out as
+ * one range). If guardFn is given it runs inside the lock before anything is
+ * written; a non-empty string it returns aborts the rename with that message.
+ * Returns { success, message, counts: { 'Sheet.Column': rowsChanged } }.
+ */
+function renameValueInColumns(targets, oldValue, newValue, guardFn) {
+  var oldKey = String(oldValue);
+  var counts = {};
+  var touched = {};
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    if (guardFn) {
+      var guardError = guardFn();
+      if (guardError) return { success: false, message: guardError, counts: counts };
+    }
+    (targets || []).forEach(function(target) {
+      var sheet = getSpreadsheetForSheet(target.sheet).getSheetByName(target.sheet);
+      if (!sheet) return;
+      var colIndex = getHeaders(sheet).indexOf(target.column);
+      if (colIndex === -1) return;
+      var lastRow = sheet.getLastRow();
+      if (lastRow < 2) return;
+      var values = sheet.getRange(2, colIndex + 1, lastRow - 1, 1).getValues();
+      var changed = 0;
+      var runStart = -1;
+      function flushRun(endExclusive) {
+        if (runStart === -1) return;
+        var len = endExclusive - runStart;
+        var out = [];
+        for (var k = 0; k < len; k++) out.push([newValue]);
+        sheet.getRange(runStart + 2, colIndex + 1, len, 1).setValues(out);
+        runStart = -1;
+      }
+      for (var i = 0; i < values.length; i++) {
+        if (String(values[i][0]).trim() === oldKey) {
+          if (runStart === -1) runStart = i;
+          changed++;
+        } else {
+          flushRun(i);
+        }
+      }
+      flushRun(values.length);
+      if (changed) {
+        counts[target.sheet + '.' + target.column] = changed;
+        touched[target.sheet] = true;
+        invalidateMasterDataCacheFor(target.sheet);
+      }
+    });
+  } finally {
+    lock.releaseLock();
+  }
+  Object.keys(touched).forEach(function(name) { afterMasterDataWrite(name); });
+  return { success: true, message: '', counts: counts };
+}
+
 function findRows(sheetName, filterFn) {
   var allRows = getAllRows(sheetName);
   return allRows.filter(filterFn);
