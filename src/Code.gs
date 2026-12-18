@@ -96,6 +96,11 @@ function doGet(e) {
         try { dateRange = JSON.parse(dateRange); } catch(ex) {}
         result = getDashboardData(token, dateRange, e.parameter.shiftAB, e.parameter.shiftDN, e.parameter.productCode, e.parameter.jobOrderId);
         break;
+      case 'getShiftComparison':
+        var scRange = e.parameter.dateRange;
+        try { scRange = JSON.parse(scRange); } catch(ex) {}
+        result = getShiftComparison(token, scRange);
+        break;
       case 'getManpowerReport':
         var mpRange = e.parameter.dateRange;
         try { mpRange = JSON.parse(mpRange); } catch(ex) {}
@@ -250,6 +255,9 @@ function handlePostAction(body) {
         break;
       case 'logout':
         result = logout(token);
+        break;
+      case 'saveShiftEvaluation':
+        result = saveShiftEvaluation(token, body.data);
         break;
       case 'submitProduction':
         result = submitProduction(token, body.data);
