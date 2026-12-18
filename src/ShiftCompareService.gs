@@ -134,11 +134,39 @@ function shiftCmpBuildPeople(users) {
 
 function shiftCmpNewAgg() { return { qty: 0, cells: 0, piSum: 0, good: 0, ng: 0 }; }
 
-function getShiftComparison(token, range) {
-  var auth = shiftCmpRequireAdmin(token);
-  if (auth.error) return auth.error;
+/**
+ * Admins get everything. Anyone else who may open the Dashboard (e.g. the shop-floor TV
+ * account, whose TV Mode rotates to this board) gets the team-level comparison only:
+ * no per-person rows and no supervisor scores.
+ * The computed result is cached for 20 minutes per range (the TV asks every 10 minutes);
+ * opts.fresh skips the cache.
+ */
+function getShiftComparison(token, range, opts) {
+  var user = validateSession(token);
+  if (!user) return { success: false, message: 'กรุณาเข้าสู่ระบบใหม่' };
+  var isAdmin = String(user.role) === 'admin';
+  if (!isAdmin && !(user.permissions && user.permissions.dashboard)) return { success: false, message: 'ไม่มีสิทธิ์เข้าถึง' };
+  opts = opts || {};
 
   var r = resolveDashboardDateRange(range || 'month');
+  var cacheKey = 'shiftcmp_v1_' + r.dateFrom + '_' + r.dateTo;
+  var cache = null, result = null;
+  try { cache = CacheService.getScriptCache(); } catch (e) { cache = null; }
+  if (cache && !opts.fresh) {
+    try { var hit = cache.get(cacheKey); if (hit) result = JSON.parse(hit); } catch (e) { result = null; }
+  }
+  if (!result) {
+    result = shiftCmpCompute(r);
+    if (cache) { try { cache.put(cacheKey, JSON.stringify(result), 20 * 60); } catch (e) {} }
+  }
+  result.evaluations = isAdmin ? shiftCmpReadEvaluations(Number(String(result.range.to).slice(0, 4))) :
+    { year: Number(String(result.range.to).slice(0, 4)), items: SHIFT_EVAL_ITEMS, rows: {} };
+  result.teamOnly = !isAdmin;
+  if (!isAdmin) result.people = [];
+  return result;
+}
+
+function shiftCmpCompute(r) {
   var dateFrom = r.dateFrom, dateTo = r.dateTo;
   var inRange = function(d) { return d && d >= dateFrom && d <= dateTo; };
 
@@ -505,7 +533,6 @@ function getShiftComparison(token, range) {
     return Object.keys(map).sort().map(function(k) { return { key: k, A: map[k].A, B: map[k].B }; });
   }
 
-  var year = Number(String(dateTo).slice(0, 4));
   return {
     success: true,
     range: { from: dateFrom, to: dateTo },
@@ -529,8 +556,7 @@ function getShiftComparison(token, range) {
     discipline: discipline,
     care: care,
     dataStart: dataStart,
-    people: people,
-    evaluations: shiftCmpReadEvaluations(year)
+    people: people
   };
 }
 

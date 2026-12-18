@@ -265,3 +265,4 @@ body.tv-active { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .tv-bg, .tv-brand-logo i, .tv-progress-fill::after, .tv-live::before, .tv-machine.alarm { animation: none; }
 }
+.tv-exit button#tvRotateBtn.on { background: linear-gradient(135deg, #6366f1, #f43f5e); border-color: transparent; }
