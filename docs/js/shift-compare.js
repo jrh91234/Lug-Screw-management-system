@@ -262,6 +262,7 @@
           '<button class="sc-chip" data-r="custom" title="ใช้ช่วงวันที่ที่เลือก"><i class="bi bi-search"></i></button>' +
         '</div>' +
         '<div class="sc-tv-only sc-tv-chip" id="scTvChip"><i class="bi bi-tv"></i> กลับหน้ายอดใน <b id="scTvLeft">5:00</b></div>' +
+        '<button class="sc-btn sc-tv-only warm" onclick="TvMode.toggleRotate()" title="หยุดสลับหน้า กลับไปค้างที่หน้ายอด (ปุ่ม S)"><i class="bi bi-pause-circle-fill"></i> ปิดการสลับ</button>' +
         '<button class="sc-btn sc-tv-only" onclick="TvMode.showBoard()"><i class="bi bi-skip-forward-fill"></i> หน้ายอด</button>' +
         '<button class="sc-btn sc-tv-only" onclick="TvMode.exit()"><i class="bi bi-x-lg"></i> ออก</button>' +
         '<button class="sc-btn sc-full-only" onclick="ShiftCompare.reload()" title="โหลดข้อมูลใหม่"><i class="bi bi-arrow-clockwise"></i></button>' +
