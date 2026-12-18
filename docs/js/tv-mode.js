@@ -120,6 +120,7 @@
         '</div>' +
         '<div class="tv-live" id="tvLive">LIVE</div>' +
         '<div class="tv-header-spacer"></div>' +
+        '<button type="button" class="tv-rotate-chip" id="tvRotateChip" onclick="TvMode.toggleRotate()" title="เปิด/ปิดการสลับไปหน้าเทียบกะ A/B ทุก 5 นาที (ปุ่ม S)"></button>' +
         '<div class="tv-shift-chip" id="tvShift">-</div>' +
         '<div class="tv-refresh">' +
           '<div class="tv-ring">' +
@@ -219,6 +220,9 @@
     if (opts.auto && !document.fullscreenElement) $('tvHint').classList.add('show');
     requestWakeLock();
 
+    // Start on the production board; the first switch comes one full slot later.
+    state.view = 'board';
+    state.nextRefreshAt = Date.now() + REFRESH_MS;
     tick();
     state.tickTimer = setInterval(tick, 1000);
     document.addEventListener('keydown', onKey);
@@ -333,6 +337,13 @@
     var rt = $('tvRingText');
     if (rt) { var sec = Math.ceil(left / 1000); rt.textContent = Math.floor(sec / 60) + ':' + pad(sec % 60); }
     if (state.active && left <= 0 && !state.refreshing) slotEnd();
+    var rc = $('tvRotateChip');
+    if (rc) {
+      var onNow = rotateOn();
+      rc.classList.toggle('on', onNow);
+      rc.style.display = global.ShiftCompare ? '' : 'none';
+      rc.innerHTML = onNow ? '<i class="bi bi-pause-circle-fill"></i> ปิดการสลับ' : '<i class="bi bi-arrow-left-right"></i> เปิดการสลับหน้า';
+    }
     var rb = $('tvRotateBtn');
     if (rb) { var on = rotateOn(); rb.classList.toggle('on', on); rb.innerHTML = '<i class="bi bi-arrow-left-right"></i> สลับหน้า: ' + (on ? 'เปิด' : 'ปิด') + ' (S)'; }
 

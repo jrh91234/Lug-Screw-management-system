@@ -266,3 +266,12 @@ body.tv-active { overflow: hidden; }
   .tv-bg, .tv-brand-logo i, .tv-progress-fill::after, .tv-live::before, .tv-machine.alarm { animation: none; }
 }
 .tv-exit button#tvRotateBtn.on { background: linear-gradient(135deg, #6366f1, #f43f5e); border-color: transparent; }
+/* Rotation on/off, always visible in the header (also the S key) */
+.tv-rotate-chip {
+  font-family: inherit; font-size: 1.9vh; font-weight: 700; white-space: nowrap; cursor: pointer;
+  padding: .8vh 1.2vw; border-radius: 99px; color: #cfe0ff;
+  background: rgba(255, 255, 255, .06); border: 1px solid rgba(120, 180, 255, .35);
+}
+.tv-rotate-chip:hover { background: rgba(255, 255, 255, .12); }
+.tv-rotate-chip.on { background: linear-gradient(135deg, rgba(99, 102, 241, .35), rgba(244, 63, 94, .35)); border-color: rgba(244, 63, 94, .55); color: #fff; }
+.tv-root.tv-idle .tv-rotate-chip { cursor: none; }
