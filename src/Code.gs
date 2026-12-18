@@ -99,7 +99,7 @@ function doGet(e) {
       case 'getShiftComparison':
         var scRange = e.parameter.dateRange;
         try { scRange = JSON.parse(scRange); } catch(ex) {}
-        result = getShiftComparison(token, scRange);
+        result = getShiftComparison(token, scRange, { fresh: e.parameter.fresh === '1' });
         break;
       case 'getManpowerReport':
         var mpRange = e.parameter.dateRange;

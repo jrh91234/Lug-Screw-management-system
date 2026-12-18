@@ -26,6 +26,16 @@
     var m = /[?&]date=(\d{4}-\d{2}-\d{2})\b/.exec(location.search);
     return m ? m[1] : null;
   })();
+  // Rotation: every refresh slot (5 min) alternates between this board and the
+  // Shift A/B board (shift-compare.js, team view only). ?rotate=0 / ?rotate=1 in the
+  // URL, or the button / S key on screen, turns it off/on; the choice is remembered.
+  var ROTATE_KEY = 'tv_rotate';
+  var rotateParam = (function () { var m = /[?&]rotate=([01])\b/.exec(location.search); return m ? m[1] : null; })();
+  if (rotateParam !== null) { try { localStorage.setItem(ROTATE_KEY, rotateParam); } catch (e) {} }
+  function rotateOn() {
+    var v = null; try { v = localStorage.getItem(ROTATE_KEY); } catch (e) {}
+    return v !== '0' && !!global.ShiftCompare;
+  }
   function boardRange() { return fixedDay ? { from: fixedDay, to: fixedDay } : 'today'; }
   var TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
@@ -41,7 +51,8 @@
     idleTimer: null,
     wakeLock: null,
     refreshing: false,
-    lastTotal: null
+    lastTotal: null,
+    view: 'board'        // 'board' (this production board) or 'shift' (Shift A/B board)
   };
 
   // ---------- small helpers ----------
@@ -95,6 +106,7 @@
       '<div class="tv-exit">' +
         '<button type="button" onclick="TvMode.toggleFullscreen()"><i class="bi bi-arrows-fullscreen"></i> เต็มจอ (F)</button>' +
         '<button type="button" onclick="TvMode.refresh()"><i class="bi bi-arrow-clockwise"></i> รีเฟรช (R)</button>' +
+        '<button type="button" id="tvRotateBtn" onclick="TvMode.toggleRotate()" title="ทุก 5 นาที สลับไปหน้าเทียบกะ A/B แล้วกลับมาหน้ายอด"><i class="bi bi-arrow-left-right"></i> สลับหน้า (S)</button>' +
         '<button type="button" onclick="TvMode.exit()"><i class="bi bi-x-lg"></i> ออก (Esc)</button>' +
       '</div>' +
       '<div class="tv-hint" id="tvHint" onclick="TvMode.toggleFullscreen(true)"><div><i class="bi bi-arrows-fullscreen"></i> แตะหน้าจอเพื่อแสดงเต็มจอ</div></div>' +
@@ -219,6 +231,7 @@
 
   function exit() {
     if (!state.active) return;
+    if (state.view === 'shift') { state.view = 'board'; if (global.ShiftCompare) ShiftCompare.hideTv(); }
     state.active = false;
     clearInterval(state.tickTimer);
     document.removeEventListener('keydown', onKey);
@@ -271,12 +284,13 @@
   function onVisibility() {
     if (document.visibilityState !== 'visible') return;
     requestWakeLock();
-    if (Date.now() - state.lastOkAt > REFRESH_MS) refresh();
+    if (state.view === 'board' && Date.now() - state.lastOkAt > REFRESH_MS) refresh();
   }
   function onKey(e) {
     if (e.key === 'Escape') { exit(); }
     else if (e.key === 'f' || e.key === 'F') { toggleFullscreen(); }
     else if (e.key === 'r' || e.key === 'R') { refresh(); }
+    else if (e.key === 's' || e.key === 'S') { toggleRotate(); }
   }
   function onResize() {
     if (state.chart) { applyChartFonts(state.chart); state.chart.resize(); }
@@ -318,7 +332,9 @@
     if (ring) ring.style.strokeDashoffset = String(119.38 * (1 - left / REFRESH_MS));
     var rt = $('tvRingText');
     if (rt) { var sec = Math.ceil(left / 1000); rt.textContent = Math.floor(sec / 60) + ':' + pad(sec % 60); }
-    if (state.active && left <= 0 && !state.refreshing) refresh();
+    if (state.active && left <= 0 && !state.refreshing) slotEnd();
+    var rb = $('tvRotateBtn');
+    if (rb) { var on = rotateOn(); rb.classList.toggle('on', on); rb.innerHTML = '<i class="bi bi-arrow-left-right"></i> สลับหน้า: ' + (on ? 'เปิด' : 'ปิด') + ' (S)'; }
 
     var live = $('tvLive');
     if (live) {
@@ -326,6 +342,29 @@
       live.classList.toggle('tv-stale', !!stale);
       live.textContent = stale ? 'ข้อมูลไม่อัปเดต' : 'LIVE';
     }
+  }
+
+  // ---------- rotation ----------
+  function slotEnd() {
+    if (state.view === 'board' && rotateOn()) showShift();
+    else showBoard();
+  }
+  function showShift() {
+    state.view = 'shift';
+    state.nextRefreshAt = Date.now() + REFRESH_MS;
+    ShiftCompare.showTv();
+  }
+  function showBoard() {
+    var wasShift = state.view === 'shift';
+    state.view = 'board';
+    if (wasShift && global.ShiftCompare) ShiftCompare.hideTv();
+    refresh();
+  }
+  function toggleRotate() {
+    var on = !rotateOn();
+    try { localStorage.setItem(ROTATE_KEY, on ? '1' : '0'); } catch (e) {}
+    if (!on && (state.view === 'shift' || (global.ShiftCompare && ShiftCompare._state.tv))) { state.view = 'shift'; showBoard(); }
+    tick();
   }
 
   /** Called by dashboard.html whenever loadDashboard() has fresh data. */
@@ -714,6 +753,10 @@
     refresh: function () { refresh(); },
     toggleFullscreen: toggleFullscreen,
     onData: onData,
+    toggleRotate: toggleRotate,
+    showBoard: function () { if (state.active) showBoard(); },
+    nextSwitchAt: function () { return state.nextRefreshAt; },
+    get rotating() { return rotateOn(); },
     get active() { return state.active; }
   };
 

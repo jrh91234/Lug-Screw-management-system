@@ -261,8 +261,11 @@
           '<input type="date" class="sc-date" id="scFrom"><input type="date" class="sc-date" id="scTo">' +
           '<button class="sc-chip" data-r="custom" title="ใช้ช่วงวันที่ที่เลือก"><i class="bi bi-search"></i></button>' +
         '</div>' +
-        '<button class="sc-btn" onclick="ShiftCompare.reload()" title="โหลดข้อมูลใหม่"><i class="bi bi-arrow-clockwise"></i></button>' +
-        '<button class="sc-btn ghost-close" onclick="ShiftCompare.close()" title="ปิด (Esc)"><i class="bi bi-x-lg"></i> ปิด</button>' +
+        '<div class="sc-tv-only sc-tv-chip" id="scTvChip"><i class="bi bi-tv"></i> กลับหน้ายอดใน <b id="scTvLeft">5:00</b></div>' +
+        '<button class="sc-btn sc-tv-only" onclick="TvMode.showBoard()"><i class="bi bi-skip-forward-fill"></i> หน้ายอด</button>' +
+        '<button class="sc-btn sc-tv-only" onclick="TvMode.exit()"><i class="bi bi-x-lg"></i> ออก</button>' +
+        '<button class="sc-btn sc-full-only" onclick="ShiftCompare.reload()" title="โหลดข้อมูลใหม่"><i class="bi bi-arrow-clockwise"></i></button>' +
+        '<button class="sc-btn ghost-close sc-full-only" onclick="ShiftCompare.close()" title="ปิด (Esc)"><i class="bi bi-x-lg"></i> ปิด</button>' +
       '</header>' +
       '<nav class="sc-tabs" id="scTabs">' +
         tabBtn('overview', 'bi-trophy-fill', 'ภาพรวม') + tabBtn('trend', 'bi-graph-up-arrow', 'แนวโน้มรายเดือน') +
@@ -290,6 +293,7 @@
     });
     document.addEventListener('keydown', function (e) {
       if (!state.active) return;
+      if (state.tv) return; // TV Mode's own keys (Esc / F / S) handle the TV
       if (e.key === 'Escape') { if ($('scModal').classList.contains('on')) closeModal(); else close(); }
     });
     state.root = root;
@@ -309,7 +313,35 @@
     state.active = true;
     state.root.classList.add('sc-on');
     document.body.classList.add('sc-active');
-    if (!state.data) load(); else render();
+    state.tv = false;
+    state.root.classList.remove('sc-tv');
+    if (!state.data || state.data.teamOnly) load(); else render();
+  }
+
+  // TV Mode rotation: team overview only (no per-person data), range = this year,
+  // re-read at most every 20 minutes. TvMode decides when to show and hide it.
+  function showTv() {
+    if (!state.root) build();
+    state.settings = loadSettings();
+    state.tv = true; state.active = true; state.tab = 'overview'; state.range = 'year';
+    state.root.classList.add('sc-on', 'sc-tv');
+    clearInterval(state.tvTimer);
+    state.tvTimer = setInterval(tvTick, 1000); tvTick();
+    var stale = !state.loadedAt || Date.now() - state.loadedAt > 20 * 60 * 1000;
+    var d = state.data, rb = rangeBounds();
+    if (stale || !d || d.range.from !== rb.from) load(); else render();
+  }
+  function hideTv() {
+    clearInterval(state.tvTimer);
+    state.tv = false;
+    if (state.root) state.root.classList.remove('sc-tv');
+    close();
+  }
+  function tvTick() {
+    var el = $('scTvLeft');
+    if (!el || !global.TvMode) return;
+    var left = Math.max(0, Math.ceil((TvMode.nextSwitchAt() - Date.now()) / 1000));
+    el.textContent = Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
   }
   function close() {
     state.active = false;
@@ -325,16 +357,19 @@
     if (!$('scFrom').value || state.range !== 'custom') { $('scFrom').value = rb.from; $('scTo').value = rb.to; }
   }
 
-  async function load() {
+  async function load(fresh) {
     var seq = ++state.loadSeq;
     syncChips();
     destroyCharts();
     $('scMain').innerHTML = '<div class="sc-loading"><div><div class="sc-spin"></div>กำลังรวบรวมข้อมูลกะ A และกะ B ...<br><small>ช่วงยาวอาจใช้เวลาสักครู่</small></div></div>';
     try {
-      var res = await API.get('getShiftComparison', { dateRange: JSON.stringify(rangeBounds()) }, { timeoutMs: API.LONG_READ_TIMEOUT_MS, retries: 1 });
+      var params = { dateRange: JSON.stringify(rangeBounds()) };
+      if (fresh === true) params.fresh = '1';
+      var res = await API.get('getShiftComparison', params, { timeoutMs: API.LONG_READ_TIMEOUT_MS, retries: 1 });
       if (seq !== state.loadSeq) return;
       if (!res || res.success === false) throw new Error((res && res.message) || 'โหลดข้อมูลไม่สำเร็จ');
       state.data = res;
+      state.loadedAt = Date.now();
       render();
     } catch (err) {
       if (seq !== state.loadSeq) return;
@@ -451,9 +486,9 @@
       '<div class="sc-vs-gap" style="font-size:12px">ข้อมูลครบ ' + fmt(team.coverage, 0) + '% ของน้ำหนัก</div></div>' + teamBlock('B') + '</section>' +
       '<section class="sc-grid2"><div class="sc-panel"><h3 class="sc-h"><i class="bi bi-bar-chart-steps"></i> คะแนนแยกหมวด</h3><div class="sc-duel">' + duel + '</div>' + winCount(team) + '</div>' +
       '<div class="sc-panel"><h3 class="sc-h"><i class="bi bi-radar"></i> เรดาร์ความสามารถ</h3><div class="sc-chart"><canvas id="scRadar"></canvas></div></div></section>' +
-      '<section class="sc-panel"><h3 class="sc-h"><i class="bi bi-chat-quote-fill"></i> สรุปประเด็น</h3><div class="sc-insights">' + ins + '</div></section>' +
+      '<section class="sc-panel sc-ins-panel"><h3 class="sc-h"><i class="bi bi-chat-quote-fill"></i> สรุปประเด็น</h3><div class="sc-insights">' + ins + '</div></section>' +
       '<section class="sc-kpis">' + kpis + '</section>' +
-      '<section class="sc-panel"><h3 class="sc-h"><i class="bi bi-table"></i> เทียบทุกตัวชี้วัด <small>🏆 = ดีกว่า · คะแนน 0–100 ใช้เกณฑ์เดียวกันทั้งสองกะ</small></h3>' + metricTable(team) + '</section>';
+      '<section class="sc-panel sc-full-only"><h3 class="sc-h"><i class="bi bi-table"></i> เทียบทุกตัวชี้วัด <small>🏆 = ดีกว่า · คะแนน 0–100 ใช้เกณฑ์เดียวกันทั้งสองกะ</small></h3>' + metricTable(team) + '</section>';
   }
 
   function winCount(team) {
@@ -914,7 +949,7 @@
   }
 
   global.ShiftCompare = {
-    open: open, close: close, reload: load,
+    open: open, close: close, reload: function () { load(true); }, showTv: showTv, hideTv: hideTv,
     openEval: openEval, rate: rate, saveEval: saveEval, closeModal: closeModal,
     setWeight: setWeight, resetWeights: resetWeights, toggleInclude: toggleInclude, resetInclude: resetInclude, search: search,
     exportCsv: exportCsv, printSheet: printSheet,

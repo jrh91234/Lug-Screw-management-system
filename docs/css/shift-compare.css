@@ -242,3 +242,25 @@ body.sc-active { overflow: hidden; }
 .sc-method h4 { font-size: 16px; font-weight: 800; margin: 14px 0 6px; color: #c7d2fe; }
 .sc-method p, .sc-method li { font-size: 15px; line-height: 1.7; color: #d6e4ff; }
 .sc-method code { background: rgba(255, 255, 255, .08); padding: 1px 6px; border-radius: 6px; color: #fde68a; }
+
+/* ---------- TV Mode rotation (team overview only, fits one screen) ---------- */
+.sc-tv-only { display: none !important; }
+.sc-root.sc-tv .sc-tv-only { display: inline-flex !important; align-items: center; gap: 6px; }
+.sc-root.sc-tv .sc-full-only, .sc-root.sc-tv .sc-tabs, .sc-root.sc-tv .sc-chips { display: none !important; }
+.sc-root.sc-tv { cursor: none; }
+.sc-root.sc-tv .sc-header button { cursor: pointer; }
+.sc-tv-chip { padding: 7px 14px; border-radius: 999px; font-weight: 700; font-size: 15px; background: rgba(255, 255, 255, .06); border: 1px solid var(--sc-line); color: var(--sc-dim); }
+.sc-tv-chip b { color: #fff; font-variant-numeric: tabular-nums; }
+.sc-root.sc-tv .sc-main { overflow: hidden; padding: 1.6vh 1.6vw; }
+.sc-root.sc-tv .sc-wrap { max-width: none; gap: 1.6vh; }
+.sc-root.sc-tv .sc-arena { padding: 2vh 3vw; }
+.sc-root.sc-tv .sc-ring { width: 21vh; height: 21vh; }
+.sc-root.sc-tv .sc-ring-val b { font-size: 6.4vh; }
+.sc-root.sc-tv .sc-team-big { font-size: 9vh; }
+.sc-root.sc-tv .sc-team-meta { font-size: 2vh; }
+.sc-root.sc-tv .sc-chart { height: 30vh; }
+.sc-root.sc-tv .sc-insight:nth-child(n+4) { display: none; }
+.sc-root.sc-tv .sc-insight { font-size: 1.9vh; padding: 1vh 1vw; }
+.sc-root.sc-tv .sc-ins-panel { padding: 1.4vh 1.4vw; }
+.sc-root.sc-tv .sc-ins-panel .sc-h { display: none; }
+.sc-root.sc-tv .sc-kpis { display: none; }
